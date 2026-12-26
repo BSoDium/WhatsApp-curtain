@@ -41,12 +41,11 @@ test('goes on to the next model after an error or an unusable answer, naming eac
   assert.deepEqual(asked, ['first', 'second', 'third']);
 });
 
-test('shares the time limit, and passes on what a fast failure leaves', async () => {
+test('shares the time limit, and passes on what a fast failure leaves', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'] });
   const { client, limits } = chainOf({ first: new Error('429'), second: new Error('429'), third: GOOD }, ['second', 'third']);
   await client.chat(REQUEST);
-  assert.equal(limits[0], 3000);
-  assert.ok(limits[1] > 4000 && limits[1] <= 4500);
-  assert.ok(limits[2] > 8000 && limits[2] <= 9000);
+  assert.deepEqual(limits, [3000, 4500, 9000]);
 });
 
 test('fails with every reason when no model answers, and stops once cancelled', async () => {
