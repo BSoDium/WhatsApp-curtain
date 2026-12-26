@@ -1,78 +1,107 @@
 import { useSyncExternalStore } from 'react';
-import { isChoppy } from '@/lib/glassFrames';
+import { drawsGlassFast } from '@/lib/glassBenchmark';
+import { chooseGlass, type GlassChoice, type GlassLook } from '@/lib/glassChoice';
+import { whenIdle } from '@/lib/whenIdle';
 
 const REDUCED_TRANSPARENCY_QUERY = '(prefers-reduced-transparency: reduce)';
-// Per tab session: a device that was only busy gets its glass back on the next visit.
-const SLOW_DEVICE_KEY = 'glass-too-slow';
-const CHOPPY_RUNS_BEFORE_SOLID = 3;
-// React mounts what the press opened in the first frames, which says nothing about the glass.
-const SETTLE_MS = 100;
-const SAMPLE_MS = 500;
+const SPEED_KEY = 'glass-speed';
+const OVERRIDE_KEY = 'glass-look';
+const FAST = 'fast';
+const SLOW = 'slow';
+
+interface GlassState extends GlassChoice {
+  testing: boolean;
+}
 
 const reducedTransparency = window.matchMedia(REDUCED_TRANSPARENCY_QUERY);
 const listeners = new Set<() => void>();
-let slowDevice = readSlowDevice();
-let choppyRuns = 0;
-let sampling = false;
+let fast = readSpeed();
+let override = readOverride();
+let testing = false;
+let state = currentState();
 
-// Storage throws where the browser blocks it; the choice then lasts until the page is reloaded.
-function readSlowDevice(): boolean {
+reducedTransparency.addEventListener('change', update);
+
+// Storage throws where the browser blocks it. Everything here then lasts until the page is reloaded.
+function read(key: string): string | null {
   try {
-    return sessionStorage.getItem(SLOW_DEVICE_KEY) !== null;
+    return localStorage.getItem(key);
   } catch {
-    return false;
+    return null;
   }
 }
 
-function markSlowDevice(): void {
-  slowDevice = true;
-  console.info('Glass effects turned off: animations kept dropping frames on this device');
+function remember(key: string, value: string | null): void {
   try {
-    sessionStorage.setItem(SLOW_DEVICE_KEY, '1');
-  } catch {
-    // Handled by readSlowDevice.
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch (error: unknown) {
+    console.warn('Could not remember the glass setting', error);
   }
+}
+
+function readSpeed(): boolean | null {
+  const saved = read(SPEED_KEY);
+  return saved === FAST ? true : saved === SLOW ? false : null;
+}
+
+function readOverride(): GlassLook | null {
+  const saved = read(OVERRIDE_KEY);
+  return saved === 'glass' || saved === 'solid' ? saved : null;
+}
+
+function currentState(): GlassState {
+  return { ...chooseGlass({ override, fast, reducedTransparency: reducedTransparency.matches }), testing };
+}
+
+function update(): void {
+  state = currentState();
   for (const listener of listeners) listener();
 }
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  reducedTransparency.addEventListener('change', listener);
-  return () => {
-    listeners.delete(listener);
-    reducedTransparency.removeEventListener('change', listener);
-  };
+  return () => listeners.delete(listener);
 }
 
-/** Whether glass controls should be drawn as opaque CSS: the system asks for less transparency, or this device can't keep up with the glass. */
+/** Whether glass controls should be drawn as opaque CSS. */
 export function prefersSolidGlass(): boolean {
-  return reducedTransparency.matches || slowDevice;
+  return state.look === 'solid';
 }
 
 export function useSolidGlass(): boolean {
   return useSyncExternalStore(subscribe, prefersSolidGlass);
 }
 
-/** Call as a glass animation starts. After several choppy ones in a row, glass turns solid for the rest of the session. */
-export function watchGlassAnimation(): void {
-  if (sampling || prefersSolidGlass()) return;
-  sampling = true;
-  const start = performance.now() + SETTLE_MS;
-  const frameTimes: number[] = [];
-  let previous = start;
+export function useGlassState(): GlassState {
+  return useSyncExternalStore(subscribe, () => state);
+}
 
-  function sample(now: number): void {
-    if (now > start) {
-      frameTimes.push(now - previous);
-      previous = now;
+/** Choosing what is recommended means following the recommendation, also after another test. */
+export function chooseGlassLook(look: GlassLook): void {
+  override = look === state.recommended ? null : look;
+  remember(OVERRIDE_KEY, override);
+  update();
+}
+
+/** Measures how fast this device draws glass and keeps the answer for its next visits. */
+export async function testGlassSpeed(): Promise<void> {
+  if (testing) return;
+  testing = true;
+  update();
+  try {
+    const result = await drawsGlassFast();
+    if (result !== null) {
+      fast = result;
+      remember(SPEED_KEY, fast ? FAST : SLOW);
     }
-    if (now < start + SAMPLE_MS) {
-      requestAnimationFrame(sample);
-      return;
-    }
-    sampling = false;
-    choppyRuns = isChoppy(frameTimes) ? choppyRuns + 1 : 0;
-    if (choppyRuns >= CHOPPY_RUNS_BEFORE_SOLID) markSlowDevice();
+  } finally {
+    testing = false;
+    update();
   }
-  requestAnimationFrame(sample);
+}
+
+/** Runs the test on this device's first visit. */
+export function testNewDevice(): void {
+  if (fast === null && state.reason === 'untested') whenIdle(() => void testGlassSpeed());
 }

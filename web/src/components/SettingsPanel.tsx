@@ -9,6 +9,7 @@ import { FieldNote } from './FieldNote';
 import { GhostSwap } from './GhostSwap';
 import { Page } from './Page';
 import { SettingsGhost } from './PageGhosts';
+import { GlassLookRow } from './GlassLookRow';
 import { GlassSwitch } from './GlassSwitch';
 import { RowGroup, Rows } from './RowGroup';
 import { SettingRow } from './SettingRow';
@@ -18,6 +19,7 @@ import { ModelSelect } from './ModelSelect';
 import { ModelChain } from './ModelChain';
 import { SegmentedChoice } from './SegmentedChoice';
 import { MissingModelHint } from './MissingModelHint';
+import { getGlassEngine } from '@/components/liquid-glass/engine';
 import { friendlyError } from '@/lib/errorMessage';
 import { MODEL_SETTINGS, isModelMissing, type LlmProvider } from '@/lib/modelSettings';
 import { useInstalledModels, type ModelList } from '@/lib/useInstalledModels';
@@ -27,7 +29,8 @@ import { modelChainOf } from '@/lib/modelChain';
 import { useModelChain } from '@/lib/useModelChain';
 import { useModelTest } from '@/lib/useModelTest';
 import { MODEL_CHAIN_SAVE_KEY, settingSaveKey, useSettingsList } from '@/lib/useSettings';
-import { layOutSettings, NOTIFICATIONS_TITLE, type SettingsGroup } from '@/lib/settingsLayout';
+import { APPEARANCE_TITLE, layOutSettings, NOTIFICATIONS_TITLE, type SettingsGroup } from '@/lib/settingsLayout';
+import { chooseGlassLook, testGlassSpeed, useGlassState } from '@/lib/solidGlass';
 import { SHADOW_MODE_KEY } from '@/lib/useShadowMode';
 import type { Setting } from '@/lib/types';
 
@@ -329,6 +332,7 @@ export function SettingsPanel({ isDesktop, ghosted = false }: SettingsPanelProps
   const firstBlock = { ms: Number(valueOf(blocksGrow ? 'BLOCK_BACKOFF_BASE_MS' : 'BLOCK_DURATION_MS')), grows: blocksGrow };
   const modelChain = useModelChain(modelChainOf(settings), saveModelChain);
   const pushAlerts = usePushAlerts();
+  const glass = useGlassState();
 
   function renderItem(setting: Setting) {
     if (setting.key === 'LLM_MODEL') {
@@ -338,6 +342,8 @@ export function SettingsPanel({ isDesktop, ghosted = false }: SettingsPanelProps
   }
 
   function renderGroup({ title, settings: mainSettings, more, moreAbout }: SettingsGroup) {
+    // Without WebGL2 there is no glass to choose.
+    if (title === APPEARANCE_TITLE) return getGlassEngine() && <RowGroup key={title} title={title}><GlassLookRow {...glass} onChoose={chooseGlassLook} onTest={() => void testGlassSpeed()} /></RowGroup>;
     const pushRow = title === NOTIFICATIONS_TITLE && pushAlerts.status !== 'hidden' && <PushAlertsRow {...pushAlerts} status={pushAlerts.status} />;
     // Nothing to fold away under.
     if (!pushRow && mainSettings.length === 0) return <RowGroup key={title} title={title}>{more.map(renderItem)}</RowGroup>;

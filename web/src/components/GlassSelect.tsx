@@ -5,7 +5,6 @@ import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectLabel, Se
 import { ChoiceCapsule } from '@/components/ChoiceCapsule';
 import { GlassPill } from '@/components/GlassPill';
 import { CHOICE_CAPSULE } from '@/lib/choiceCapsule';
-import { watchGlassAnimation } from '@/lib/solidGlass';
 import { cn } from '@/lib/utils';
 
 const CAPSULE_HEIGHT_PX = 32;
@@ -73,10 +72,7 @@ export function GlassSelect({ label, value, options, disabled, loading, describe
     <Select
       value={value}
       disabled={disabled || loading}
-      onOpenChange={(next: boolean) => {
-        watchGlassAnimation();
-        setOpen(next);
-      }}
+      onOpenChange={setOpen}
       onValueChange={(next: string | null) => {
         if (next !== null && next !== value) onValueChange(next);
       }}

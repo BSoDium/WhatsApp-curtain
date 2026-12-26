@@ -2133,12 +2133,23 @@ is built on the shadcn switch, which stays in that case.
 
 The kit has nothing for a device that can draw the glass but not smoothly, nor
 for the system's reduced transparency setting. `web/src/lib/solidGlass.ts` adds
-both: glass controls become opaque CSS. Speed is measured while the tabs or the
-profile menu move, not guessed from the device, and three choppy animations in a
-row turn the glass off for that tab session, so a device that was only busy gets
-it back. The limit is 25 frames a second because phones in low power mode hold
-pages to 30. Safari does not report reduced transparency (December 2026), so
-there only the speed check applies.
+both: glass controls become opaque CSS. Safari does not report reduced
+transparency (December 2026), so there only the speed test applies.
+
+**The speed test runs once and its answer is kept on the device
+(`glassBenchmark.ts`).** It used to watch the frame rate of every animation and
+turn the glass off for the tab session, so the look changed with whatever else the
+device was doing. It now draws the profile menu's glass off the page on the first
+visit, waiting for the graphics chip after each frame. Other work can make a frame
+slower but never faster, so one frame within 16 ms passes the device, and it only
+fails when all 20 frames, spread over at least 8 seconds, are slower. The limit is
+half a frame at 30 a second, which is where phones in low power mode hold pages.
+
+**Settings shows the result as a recommendation that can be overruled.** Both looks
+are offered, the one the test chose is marked, and the test can be run again. All of
+it lives in `localStorage`, not in the settings store, because a phone and a laptop
+that share a server need different answers. Choosing the recommended look clears the
+override instead of saving it, so that a later test still counts.
 
 The cost is bundle size (about 125 kB more gzipped JavaScript) and a dependency
 on `@ui-sdk/*`, which is in beta and therefore pinned exactly. Both are
@@ -2210,7 +2221,7 @@ to the top.
 **The page only holds the contacts near the visible part of the list (`VirtualList`).**
 The panes animate their width, so with 750 contacts every frame laid out every row:
 about 10 frames in 0.9 s, against 50 now, whether there are 750 contacts or 10,000. The
-speed check in `solidGlass.ts` can't tell whose fault slow frames are, so it also turned
+speed check of the time couldn't tell whose fault slow frames were, so it also turned
 the glass off on a laptop that draws it easily.
 
 - **Rows declare their height** (`ROW_HEIGHT_REM`), so that rows that were never drawn
