@@ -58,16 +58,16 @@ export function markInstallSuggestionSeen(): void {
   }
 }
 
-/** Finds out whether this browser can install the app. Call before rendering: Chrome announces it once, and maybe early. */
-export function watchForInstallOffer(): void {
-  if (!window.matchMedia(TAB_QUERY).matches || wasSeen()) return;
+/** Finds out whether this browser can install the app. Call before rendering: Chrome announces it once, and maybe early. `again` suggests it even to someone who has seen the suggestion, without the wait. */
+export function watchForInstallOffer({ again = false } = {}): void {
+  if (!window.matchMedia(TAB_QUERY).matches || (!again && wasSeen())) return;
   const device = installDevice(navigator.userAgent, navigator.maxTouchPoints);
   if (device === 'iphone') {
-    setTimeout(() => setInstallOffer({ device }), APPLE_WAIT_MS);
+    setTimeout(() => setInstallOffer({ device }), again ? 0 : APPLE_WAIT_MS);
     return;
   }
   window.addEventListener('beforeinstallprompt', (event) => {
-    if (wasSeen()) return;
+    if (!again && wasSeen()) return;
     // Keeps Chrome on Android from showing its own bar as well.
     event.preventDefault();
     setInstallOffer({ device, install: () => (event as BeforeInstallPromptEvent).prompt() });
