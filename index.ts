@@ -11,6 +11,9 @@ import { createOutageMonitor } from './src/alerts/outage-monitor.ts';
 import { readHealthRecord, writeHealthRecord } from './src/alerts/health-record.ts';
 import { createNotifier } from './src/alerts/notifier.ts';
 import { sendTestNoticeOnUrlChange } from './src/alerts/test-notice.ts';
+import { createRecapScheduler } from './src/recap/recap-scheduler.ts';
+import { recapDay, recapTimeZone } from './src/recap/recap-settings.ts';
+import { getWeekRecap, latestFullWeek } from './src/recap/week-recap.ts';
 import { emitControlEvent, onControlEvent } from './src/store/events.ts';
 import { createMessageBuffer } from './src/buffer/message-buffer.ts';
 import { handleBurst, pendingBursts } from './src/pipeline/moderation-pipeline.ts';
@@ -206,9 +209,11 @@ const dnsFailureWatchdog = createDnsFailureWatchdog({
 });
 
 const OUTAGE_CHECK_INTERVAL_MS = 30_000;
+const RECAP_CHECK_INTERVAL_MS = 300_000;
 const deliveryWatchdog = createDeliveryWatchdog();
 
 let outageCheck: NodeJS.Timeout | undefined;
+let recapCheck: NodeJS.Timeout | undefined;
 let unblockScheduler: ReturnType<typeof startUnblockScheduler> | undefined;
 let controlServer: ReturnType<typeof createControlServer> | undefined;
 
@@ -230,6 +235,9 @@ async function start() {
     onChange: () => emitControlEvent('whatsapp'),
   });
   outageCheck = setInterval(() => void outageMonitor.check(), OUTAGE_CHECK_INTERVAL_MS);
+  // A notifier of its own: each new notice cancels the retries of the one before, and a recap must not do that to an outage alert.
+  const recapScheduler = createRecapScheduler({ notify: createNotifier().notify });
+  recapCheck = setInterval(() => void recapScheduler.check(), RECAP_CHECK_INTERVAL_MS);
   sendTestNoticeOnUrlChange();
 
   controlServer = createControlServer({
@@ -243,6 +251,10 @@ async function start() {
     ruleSuggestions,
     traces: { withTrace: entriesWithTrace, get: getClassifierTrace },
     blocks: { countActive: countActiveBlocks },
+    getRecap: (week, zone) => {
+      const timeZone = zone ?? recapTimeZone();
+      return getWeekRecap(week ?? latestFullWeek(recapDay(), { timeZone }), { timeZone });
+    },
     allowedLogin: ALLOWED_TAILSCALE_LOGIN,
     getSelfId: selfContactId,
     getConnectionState: () => ({ ...getConnectionState(), outage: outageMonitor.getOutage() }),
@@ -354,6 +366,7 @@ async function start() {
 async function shutdown(signal: string, exitCode = 0): Promise<void> {
   logger.info({ signal }, 'shutting down');
   clearInterval(outageCheck);
+  clearInterval(recapCheck);
   await controlServer?.close();
   ruleSuggestions.discard();
   await unblockScheduler?.stop();

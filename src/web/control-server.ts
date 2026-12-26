@@ -27,6 +27,8 @@ import type { AuditLogPageFilter, AuditLogStats } from '../store/audit-log.ts';
 import { MAX_ABOUT_LENGTH, MAX_CONTEXT_LENGTH, MAX_POLICY_LENGTH } from '../store/rule-limits.ts';
 import type { CorrectionResult, RemovalResult } from '../store/corrections.ts';
 import type { FeedbackView } from '../override/feedback-view.ts';
+import type { WeekRecap } from '../recap/week-recap.ts';
+import { isDate, isTimeZone } from '../recap/calendar.ts';
 import type { AuditLogRecord, ClassifierExchange, CorrectionKind } from '../types.ts';
 import { getPolicyText, setPolicyText } from '../classifier/policy.ts';
 import { getNumberSetting, listSettings, setModelChain, setSetting } from '../store/settings.ts';
@@ -73,6 +75,8 @@ interface ControlServerDependencies {
   blocks: {
     countActive: () => number;
   };
+  // Without a week, the last one that is over.
+  getRecap: (week: string | null, timeZone: string | null) => WeekRecap;
   // Unset means the control app is open to anyone who can reach the host —
   // see createControlServer's doc comment for the bind-address/auth
   // tradeoff this makes.
@@ -415,6 +419,18 @@ async function handleApi(
       activeBlocks: blocks.countActive(),
       ...auditLog.getStats(),
     });
+    return true;
+  }
+
+  if (req.method === 'GET' && segments.length === 1 && segments[0] === 'recap') {
+    const week = searchParams.get('week');
+    const timeZone = searchParams.get('timeZone');
+    if ((week !== null && !isDate(week)) || (timeZone !== null && !isTimeZone(timeZone))) {
+      sendJson(res, 400, { error: 'week must be a date such as 2026-12-21, and timeZone a time zone such as Europe/Paris' });
+      return true;
+    }
+    const { contacts, ...recap } = deps.getRecap(week, timeZone);
+    sendJson(res, 200, { ...recap, contacts: contacts.map(({ id, count }) => ({ id, name: contactDirectory.get(id).name, count })) });
     return true;
   }
 
@@ -901,6 +917,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, deps: Co
  *   },
  *   ruleSuggestions: { current: () => object | null, estimate: (scope: string) => object | null, start: (scope: string) => boolean, discard: () => void },
  *   blocks: { countActive: () => number },
+ *   getRecap: (week: string | null, timeZone: string | null) => object,
  *   allowedLogin: string | undefined,
  * }} deps
  * @returns {{ listen: (port: number) => Promise<number>, close: () => Promise<void> }}

@@ -219,6 +219,7 @@ async function withServer(
     ruleSuggestions = makeRuleSuggestions(),
     traces = { withTrace: () => new Set(), get: () => null },
     blocks = makeBlocks(),
+    getRecap = () => ({ contacts: [] }),
     merging = makeMerging(),
     getSelfId = () => null,
     getConnectionState = () => ({ status: 'open', since: 1, statusCode: null, outage: null }),
@@ -232,7 +233,7 @@ async function withServer(
   } = {},
   run,
 ) {
-  const server = createControlServer({ manualOverride, contactDirectory, profilePhotos, monitoredContacts, auditLog, feedback, ruleSuggestions, blocks, allowedLogin: openAccess ? undefined : ALLOWED, getSelfId, getConnectionState, allowSelf, listModels, traces, merging });
+  const server = createControlServer({ manualOverride, contactDirectory, profilePhotos, monitoredContacts, auditLog, feedback, ruleSuggestions, blocks, allowedLogin: openAccess ? undefined : ALLOWED, getSelfId, getConnectionState, allowSelf, listModels, traces, merging, getRecap });
   const port = await server.listen(0);
   try {
     await run(`http://127.0.0.1:${port}`, { manualOverride, contactDirectory, profilePhotos, monitoredContacts, auditLog, feedback, blocks });
@@ -244,6 +245,27 @@ async function withServer(
 function authHeaders(extra = {}) {
   return { 'Tailscale-User-Login': ALLOWED, ...extra };
 }
+
+test('GET /api/recap passes the week and time zone on, names the contacts and rejects nonsense', async () => {
+  const asked = [];
+  const getRecap = (week, timeZone) => {
+    asked.push([week, timeZone]);
+    return { start: '2026-12-14', hidden: 2, contacts: [{ id: 'a@s.whatsapp.net', count: 2 }] };
+  };
+  const contactDirectory = { list: () => [], get: (id) => ({ id, name: `Name of ${id}` }) };
+  await withServer({ getRecap, contactDirectory }, async (base) => {
+    const get = (query) => fetch(`${base}/api/recap${query}`, { headers: { 'Tailscale-User-Login': ALLOWED } });
+    assert.deepEqual(await (await get('?week=2026-12-14&timeZone=Europe%2FParis')).json(), {
+      start: '2026-12-14',
+      hidden: 2,
+      contacts: [{ id: 'a@s.whatsapp.net', name: 'Name of a@s.whatsapp.net', count: 2 }],
+    });
+    assert.equal((await get('')).status, 200);
+    assert.equal((await get('?week=2026-02-31')).status, 400);
+    assert.equal((await get('?timeZone=Mars%2FBase')).status, 400);
+  });
+  assert.deepEqual(asked, [['2026-12-14', 'Europe/Paris'], [null, null]]);
+});
 
 test('GET /assets/* (the built frontend bundle) is served with no auth headers at all', async () => {
   const assetNames = readdirSync(DIST_ASSETS_DIR);
