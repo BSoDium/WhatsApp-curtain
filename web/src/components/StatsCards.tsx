@@ -11,7 +11,7 @@ export function StatsCards({ stats }: { stats: Stats | null }) {
   return (
     <div className="@container flex-none">
       <StatGrid stats={stats} />
-      <div className="mt-2 grid animate-in grid-cols-2 gap-2 duration-200 fade-in-0 @xl:mt-3 @xl:grid-cols-4 @xl:gap-3">
+      <div className="mt-2 grid animate-in grid-cols-2 gap-2 duration-200 fade-in-0 @xl:mt-3 @xl:grid-cols-4 @xl:gap-3 min-[1400px]:mt-5! min-[1400px]:gap-5!">
         <dl className="col-span-2 grid grid-cols-subgrid" aria-busy={!stats}>
           {ACTIVITY_KEYS.map((key) => (
             <StatTile key={key} def={STAT_TILES[key]} value={stats && tileValue(stats, key)} />
