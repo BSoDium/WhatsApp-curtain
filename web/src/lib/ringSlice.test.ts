@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ringSlicePath } from './ringSlice';
+import { ringSlicePath, sliceAngles } from './ringSlice';
 
 const RING = { center: 32, outerRadius: 32, innerRadius: 23 };
 
@@ -24,5 +24,22 @@ describe('ringSlicePath', () => {
 
   it('takes the long way round for more than half of the ring', () => {
     expect(ringSlicePath({ ...RING, startAngle: 0, endAngle: 5 })).toContain('A32 32 0 1 1');
+  });
+});
+
+describe('sliceAngles', () => {
+  const widths = (shares: number[]) => sliceAngles(shares, 0.1, 0.2).map(({ startAngle, endAngle }) => endAngle - startAngle);
+
+  it('gives every slice its share of the ring between the gaps', () => {
+    const [half, quarter] = widths([0.5, 0.25, 0.25]);
+    expect(half).toBeCloseTo((2 * Math.PI - 0.3) / 2);
+    expect(quarter).toBeCloseTo(half / 2);
+  });
+
+  it('keeps tiny slices visible without running into the first one', () => {
+    const angles = sliceAngles([0.6, 0.398, 0.001, 0.001], 0.1, 0.2);
+    expect(widths([0.6, 0.398, 0.001, 0.001]).slice(2)).toEqual([expect.closeTo(0.2), expect.closeTo(0.2)]);
+    expect(angles.at(-1)?.endAngle).toBeCloseTo(2 * Math.PI - 0.05);
+    for (const [index, { startAngle }] of angles.slice(1).entries()) expect(startAngle - angles[index].endAngle).toBeCloseTo(0.1);
   });
 });
