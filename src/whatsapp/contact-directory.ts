@@ -278,7 +278,7 @@ function toContact(contactId: string, row: ContactRecord | undefined) {
 
 /**
  * Creates a SQLite-backed directory of every contact this account has ever
- * heard of, since @whiskeysockets/baileys 7.0.0-rc14 ships no built-in store
+ * heard of, since @whiskeysockets/baileys ships no built-in store
  * and only emits its one-time bulk sync ('messaging-history.set') on a
  * contact's very first login, never on a reconnect that reuses an existing
  * auth_info/ session. Persisting means a contact learned once (however that

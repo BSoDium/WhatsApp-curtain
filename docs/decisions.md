@@ -1806,7 +1806,7 @@ It is a visual confirmation, not a second factor: it trusts exactly the headers 
 
 ## Unblocking from the phone closes the local block record
 
-A block stays "active" in the `blocks` table until this app resolves it, so a contact unblocked from the WhatsApp chat kept showing as blocked in the control app, and the scheduler later tried to unblock them again. `src/whatsapp/blocklist-sync.ts` closes the record instead: a `blocklist.update` removal (WhatsApp reports the contact's `@lid`, resolved to the phone-number id the same way the contact directory does) and a one-off blocklist fetch on every connection open, for unblocks made while the app was offline. Baileys never emits `blocklist.set`, hence the fetch.
+A block stays "active" in the `blocks` table until this app resolves it, so a contact unblocked from the WhatsApp chat kept showing as blocked in the control app, and the scheduler later tried to unblock them again. `src/whatsapp/blocklist-sync.ts` closes the record instead: a `blocklist.update` removal (WhatsApp reports the contact's `@lid`, resolved to the phone-number id the same way the contact directory does) and a one-off blocklist fetch on every connection open, for unblocks made while the app was offline. WhatsApp never pushes the full list, hence the fetch.
 
 **Fails open.** An unconfirmed unblock is never recorded: a contact whose identity can't be matched against the list (no known `@lid`), a failed fetch, and a block younger than a minute (WhatsApp may not list it yet) are all left as they are. Both the directory's `@lid` and WhatsApp's own lid mapping count as the contact's identities, so a stale directory entry can't close a block that is still in force.
 
@@ -1914,6 +1914,30 @@ the close that follows each QR timeout is a wait for a scan, not a dropped
 connection. Atomic replacement can't repair a file corrupted by an older
 release — those sessions need one relink, after which they are protected.
 
+## Upgrading Baileys to 7.3.1
+
+7.0.2 fixed three serious holes in the release candidate this app ran on: the
+server's certificate was not verified, a malformed message could crash the
+process, and a received message could be sent again as the user's own.
+
+- **Message secrets live in one small database**, `auth_info/message-secrets.sqlite`.
+  Since 7.2 Baileys stores a key for every message, which it needs to read an
+  encrypted edit. The session store keeps one fsynced file per key, so that would
+  have been a file per message, forever. 100,000 of them take about 22 MB.
+- **The rest of the session stays in the same files.** *Rejected: Baileys' own SQLite
+  session store*, which would leave the old files behind as they were on the day of
+  the upgrade. Signal keys change with every message, so going back to the older
+  version would then have broken the session. As it is, the older version finds
+  current files and ignores the database. A one-to-one conversation carried on
+  between the two versions in both directions, over the same session folder.
+- **Losing message secrets never keeps WhatsApp offline.** A corrupt database is set
+  aside and replaced by an empty one, and one that can't be opened falls back to
+  memory. The cost is that edits of earlier messages can't be read.
+- **A device removed from the phone now counts as logged out at once.** Baileys used
+  to report some of these as a dropped connection, which the app retried for good and
+  announced only after five minutes. Everything else is still retried
+  (`src/whatsapp/close-info.ts`).
+
 ## Exit on sustained DNS failure so the container re-copies the host resolver
 
 After a power cut the container sat on "Reconnecting" for good while the host
@@ -1953,11 +1977,12 @@ dependency or account, can be self-hosted, and works where a browser can't.
   a logout or stalled delivery at once, because neither fixes itself. A
   connection counts as back only after a minute open, so one that keeps
   flapping is still an outage.
-- **"Open" is not proof of moderation.** Baileys delivers messages one at a
-  time, so one hung decryption stops everything while its keep-alive still
-  succeeds. `src/whatsapp/delivery-watchdog.ts` compares the message stanzas
-  WhatsApp sends with the readable messages Baileys emits: three in and none
-  out for five minutes is a stall. A quiet account never triggers it.
+- **"Open" is not proof of moderation.** Decryption can hang or keep failing
+  while Baileys' keep-alive still succeeds. `src/whatsapp/delivery-watchdog.ts`
+  compares the message stanzas WhatsApp sends with the readable messages Baileys
+  emits: three in and none out for five minutes is a stall. A quiet account never
+  triggers it. Baileys now decrypts each chat on its own, so one stuck chat goes
+  unnoticed while others deliver.
 - **Downtime of the app itself counts.** The last healthy time is stored in
   the settings table, so after a power cut the recovery notice gives the whole
   gap. Nothing can be sent while the host is down; that needs an external

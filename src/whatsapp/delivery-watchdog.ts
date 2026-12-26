@@ -21,11 +21,11 @@ function isExpectedToBeReadable(node: BinaryNode): boolean {
 
 /**
  * Detects a socket that looks connected but no longer hands messages over.
- * Baileys' keep-alive only proves the link is up; it decrypts and delivers
- * messages one at a time, so a single hung or persistently failing decryption
- * leaves the status on "open" while nothing reaches moderation. This compares
- * the raw stanzas WhatsApp sends with the readable messages Baileys emits, so
- * a quiet account never counts as stalled.
+ * Baileys' keep-alive only proves the link is up, so decryption can hang or
+ * keep failing with the status on "open" while nothing reaches moderation.
+ * This compares the raw stanzas WhatsApp sends with the readable messages
+ * Baileys emits, so a quiet account never counts as stalled. Baileys decrypts
+ * each chat on its own, so one stuck chat goes unnoticed while others deliver.
  */
 export function createDeliveryWatchdog({ minUndelivered = MIN_UNDELIVERED, stalledAfterMs = STALLED_AFTER_MS, now = Date.now }: DeliveryWatchdogOptions = {}) {
   let undelivered = 0;
