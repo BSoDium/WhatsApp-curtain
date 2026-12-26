@@ -29,13 +29,6 @@ export const PANEL_GLASS: { tint: number; blur: number; optics: GlassOptics } = 
   optics: { ...CLEAR_OPTICS, refraction: 0, dark: { ...CLEAR_DARK, tint: 0.9 } },
 };
 
-// A card over the contact list: the photos behind it would show as blots of colour.
-export const CARD_GLASS: typeof PANEL_GLASS = {
-  tint: 0.93,
-  blur: 16,
-  optics: { ...PANEL_GLASS.optics, saturation: 0.2, dark: { ...CLEAR_DARK, tint: 0.94 } },
-};
-
 // The dialog's glass has no off switch, so there it is covered by its own tint.
 export const SOLID_PANEL_GLASS: typeof PANEL_GLASS = {
   tint: 1,

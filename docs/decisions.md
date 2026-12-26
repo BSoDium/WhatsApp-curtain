@@ -2853,7 +2853,11 @@ flicked away with a finger.
   page install itself. It waits 30 seconds there, which is what Chrome asks for before it
   sends `beforeinstallprompt`. That event never comes on a plain-HTTP address, in Firefox
   or in Safari on a Mac, so nothing is suggested there.
+- **It looks like the app's glass but is plain CSS.** Real glass is drawn again for every frame
+  it moves. At this size that left four frames for the whole exit in software rendering, and
+  it stuttered on real devices too. At 93% tint the two are hard to tell apart.
 - **Its corners are the button's grown by the space around it** (25 + 16 px), so both curves
   share a centre. A web page can't ask for the radius of the screen's own corners.
-- **The demo suggests nothing by itself.** `?install` opens the card for this device, and
-  `?install=iphone`, `android` or `desktop` another one's. Its button installs nothing.
+- **The demo suggests nothing by itself.** With `?install` it does, on every visit,
+  and its button opens the browser's real dialog, so nothing shows where the demo is already
+  installed. `?install=iphone`, `android` or `desktop` only shows the look of the card there.
