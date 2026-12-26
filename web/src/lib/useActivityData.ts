@@ -3,6 +3,7 @@ import { apiFetch } from './api';
 import { subscribeControlEvents } from './controlEvents';
 import { errorMessage } from './errorMessage';
 import { mergeLatestEntries } from './mergeLatestEntries';
+import { readableName } from './phoneNumber';
 import type { AuditLogEntry, AuditLogPage, Feedback, FeedbackKind } from './types';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -42,7 +43,10 @@ export function useActivityData({ initialContactId }: UseActivityDataOptions) {
   }, [searchInput]);
 
   const fetchPage = useCallback(
-    (before?: number) => apiFetch<AuditLogPage>(`/api/audit-log?${buildQuery({ contactId, action, search, before })}`),
+    async (before?: number) => {
+      const page = await apiFetch<AuditLogPage>(`/api/audit-log?${buildQuery({ contactId, action, search, before })}`);
+      return { ...page, entries: page.entries.map((entry) => ({ ...entry, contactName: readableName(entry.contactName) })) };
+    },
     [contactId, action, search],
   );
 
