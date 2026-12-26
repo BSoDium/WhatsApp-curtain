@@ -5,6 +5,7 @@ import { ServerGate } from './components/ServerGate.tsx'
 import { TitleBarDragArea } from './components/TitleBarDragArea.tsx'
 import { registerServiceWorker } from './lib/registerServiceWorker.ts'
 import { startPushSync } from './lib/pushAlerts.ts'
+import { watchForInstallOffer } from './lib/installOffer.ts'
 import { initKeyboardOverlay } from './lib/keyboardOverlay.ts'
 import { applyMacManifest } from './lib/platformManifest.ts'
 import { initSystemTheme } from './lib/theme.ts'
@@ -18,6 +19,7 @@ initKeyboardOverlay();
 applyMacManifest();
 registerServiceWorker();
 startPushSync();
+watchForInstallOffer();
 
 createRoot(rootElement).render(
   <StrictMode>

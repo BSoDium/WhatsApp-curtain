@@ -6,7 +6,7 @@ import { PillButton } from '@/components/PillButton';
 import { useSaveFeedback } from '@/lib/useSaveFeedback';
 
 const REPOSITORY_URL = 'https://github.com/BSoDium/WhatsApp-curtain';
-const HIDE_PARAMS = ['hideBanner', 'update'];
+const HIDE_PARAMS = ['hideBanner', 'update', 'install'];
 const FADE = { duration: 0.2, ease: 'easeOut' } as const;
 const INSTANT = { duration: 0 };
 const RISE_PX = 8;
