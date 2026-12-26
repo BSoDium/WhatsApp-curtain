@@ -3,6 +3,7 @@ import { Activity, FileText, Settings, Users, type LucideIcon } from 'lucide-rea
 import { Tabs } from 'radix-ui';
 import { GlassPill } from '@/components/GlassPill';
 import { GlassLens } from '@/components/liquid-glass/glass-lens';
+import { haptic } from '@/lib/haptics';
 import { keepLensDown, LENS_BAR, LENS_HIGHLIGHT } from '@/lib/lensBar';
 import { useSolidGlass, watchGlassAnimation } from '@/lib/solidGlass';
 import { useElementSize } from '@/lib/useElementSize';
@@ -77,6 +78,7 @@ export function PanelToolbar({ placement, morphing = false, openPanel, onSelect 
               }}
               onClick={() => {
                 if (name === selected) return;
+                haptic('tap');
                 watchGlassAnimation();
                 onSelect(name === CONTACTS ? null : name);
               }}

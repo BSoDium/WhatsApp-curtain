@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { haptic } from './haptics';
 
 /**
  * What a switch shows while its change is being saved. The requested value is
@@ -13,6 +14,7 @@ export function useRequestedChecked(checked: boolean, onCheckedChange: (checked:
   const saving = useRef(false);
 
   async function request(next: boolean): Promise<void> {
+    haptic('toggle');
     latest.current = next;
     setRequested(next);
     if (saving.current) return;

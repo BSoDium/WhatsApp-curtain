@@ -3,6 +3,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, 
 import { Dialog } from 'radix-ui';
 import { GlassPill } from '@/components/GlassPill';
 import { rubberBand } from '@/components/liquid-glass/engine';
+import { haptic } from '@/lib/haptics';
 import { watchGlassAnimation } from '@/lib/solidGlass';
 import { useElementSize } from '@/lib/useElementSize';
 import { cn } from '@/lib/utils';
@@ -151,6 +152,7 @@ export function GlassMorph({ triggerLabel, pill, align, className, children }: G
 
   function handleOpenChange(next: boolean): void {
     if (next) {
+      haptic('tap');
       setResting(false);
       if (resting) startDrift();
     }

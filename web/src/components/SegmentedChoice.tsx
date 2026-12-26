@@ -1,6 +1,7 @@
 import { ToggleGroup } from 'radix-ui';
 import { GlassPill } from '@/components/GlassPill';
 import { GlassLens } from '@/components/liquid-glass/glass-lens';
+import { haptic } from '@/lib/haptics';
 import { keepLensDown, LENS_BAR, LENS_HIGHLIGHT } from '@/lib/lensBar';
 import { useSolidGlass, watchGlassAnimation } from '@/lib/solidGlass';
 import { useElementSize } from '@/lib/useElementSize';
@@ -31,6 +32,7 @@ export function SegmentedChoice({ label, value, options, disabled, className, on
       // Pressing the current choice again would clear it.
       onValueChange={(next) => {
         if (next === '') return;
+        haptic('tap');
         watchGlassAnimation();
         onValueChange(next);
       }}
