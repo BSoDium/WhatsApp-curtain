@@ -37,6 +37,8 @@ import { apiHost } from '../classifier/llm-client.ts';
 import type { LlmProvider } from '../classifier/llm-client.ts';
 import { GLOBAL_SCOPE } from '../classifier/rule-suggestion.ts';
 import type { RuleSuggestions } from '../classifier/rule-suggestions.ts';
+import { MODEL_TEST_MESSAGES } from '../classifier/model-test-messages.ts';
+import type { ModelTests } from '../classifier/model-tests.ts';
 
 interface ControlServerDependencies {
   manualOverride: ReturnType<typeof createManualOverride>;
@@ -68,6 +70,7 @@ interface ControlServerDependencies {
     remove: (auditLogId: number) => RemovalResult;
   };
   ruleSuggestions: RuleSuggestions;
+  modelTests: ModelTests;
   traces: {
     withTrace: (auditLogIds: number[]) => ReadonlySet<number>;
     get: (auditLogId: number) => ClassifierExchange[] | null;
@@ -327,7 +330,7 @@ async function handleApi(
   searchParams: URLSearchParams,
   deps: ControlServerDependencies,
 ): Promise<boolean> {
-  const { manualOverride, contactDirectory, profilePhotos, monitoredContacts, auditLog, feedback, ruleSuggestions, blocks, traces, merging } = deps;
+  const { manualOverride, contactDirectory, profilePhotos, monitoredContacts, auditLog, feedback, ruleSuggestions, modelTests, blocks, traces, merging } = deps;
 
   // Server-Sent Events: pushes a `data: <topic>` line whenever contacts,
   // the roster, or the audit log changes (see src/store/events.ts), so the
@@ -590,6 +593,23 @@ async function handleApi(
     const result = setModelChain(body.models);
     sendJson(res, result.ok ? 200 : 400, result.ok ? {} : { error: result.error });
     return true;
+  }
+
+  if (segments.length === 2 && segments[0] === 'llm' && segments[1] === 'model-test') {
+    if (req.method === 'POST') {
+      if (!requireJsonContentType(req, res)) return true;
+      const started = modelTests.start();
+      if (!started.ok) {
+        sendJson(res, CONFLICT, { error: started.error });
+        return true;
+      }
+    } else if (req.method === 'DELETE') {
+      modelTests.stop();
+    }
+    if (req.method === 'POST' || req.method === 'DELETE' || req.method === 'GET') {
+      sendJson(res, 200, { messages: MODEL_TEST_MESSAGES.length, test: modelTests.current() });
+      return true;
+    }
   }
 
   if (req.method === 'GET' && segments.length === 1 && segments[0] === 'settings') {
@@ -916,6 +936,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, deps: Co
  *     remove: (auditLogId: number) => { ok: true } | { ok: false, reason: string, error: string },
  *   },
  *   ruleSuggestions: { current: () => object | null, estimate: (scope: string) => object | null, start: (scope: string) => boolean, discard: () => void },
+ *   modelTests: { current: () => object | null, start: () => { ok: boolean, error?: string }, stop: () => void },
  *   blocks: { countActive: () => number },
  *   getRecap: (week: string | null, timeZone: string | null) => object,
  *   allowedLogin: string | undefined,

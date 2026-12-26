@@ -265,3 +265,24 @@ export interface RuleSuggestionStatus {
   estimate: { requests: number; tokens: number } | null;
   suggestion: RuleSuggestion | null;
 }
+
+// Matches ModelTestResult in src/classifier/model-test.ts.
+export interface ModelTestResult {
+  model: string;
+  // How many messages it was asked about so far.
+  asked: number;
+  correct: number;
+  missed: number;
+  wronglyFlagged: number;
+  unanswered: number;
+  medianMs: number | null;
+  error: string | null;
+  // Whether the rest was skipped because it stopped answering.
+  gaveUp: boolean;
+}
+
+export interface ModelTestStatus {
+  // How many messages each model is asked about.
+  messages: number;
+  test: { running: boolean; results: ModelTestResult[] } | null;
+}

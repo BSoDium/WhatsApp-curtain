@@ -11,7 +11,7 @@ export function correctCount({ total, missed, wronglyFlagged, errors }: ModelSco
   return total - missed - wronglyFlagged - errors;
 }
 
-function median(values: number[]): number | null {
+export function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)];

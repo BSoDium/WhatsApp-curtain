@@ -2,6 +2,7 @@ import type { AuditLogEntry, AuditLogPage, BlockState, Contact, FeedbackKind, Fe
 import { feedbackKinds, isRemoved } from '@/lib/feedback';
 import { DEMO_PEOPLE, SELF_ID, SELF_NAME, type DemoPerson } from './people';
 import { demoRecap } from './recap';
+import { DemoModelTest } from './modelTest';
 import { DemoRuleSuggestions } from './ruleSuggestions';
 import { demoModelSource } from './modelSource';
 import { demoTrace } from './trace';
@@ -9,7 +10,7 @@ import { DEMO_POLICY_TEXT, DEMO_SETTINGS, validateSettingValue } from './setting
 
 const SECRET_MASK = '••••••••';
 
-export type ControlTopic = 'contacts' | 'roster' | 'settings' | 'policy' | 'audit-log' | 'rule-suggestion';
+export type ControlTopic = 'contacts' | 'roster' | 'settings' | 'policy' | 'audit-log' | 'rule-suggestion' | 'model-test';
 
 export interface ContactState {
   person: DemoPerson;
@@ -68,6 +69,7 @@ export class DemoBackend {
   private policy = DEMO_POLICY_TEXT;
   private nextId = 1;
   readonly ruleSuggestions = new DemoRuleSuggestions(this);
+  readonly modelTest = new DemoModelTest(this);
 
   constructor(now: number, people: DemoPerson[] = DEMO_PEOPLE) {
     this.startedAt = now - (9 * 24 + 6) * 60 * 60 * 1000;

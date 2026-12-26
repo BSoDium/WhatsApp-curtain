@@ -120,6 +120,7 @@ function controlDataRoutes(initialRoster: RosterEntry[]): MockRoute[] {
         return {};
       },
     },
+    { match: '/api/llm/model-test', body: { messages: 10, test: null } },
     { match: '/api/settings', bodyFn: () => settings },
     {
       method: 'POST',

@@ -50,6 +50,7 @@ import { removeCorrection } from './src/store/corrections.ts';
 import { createFeedback } from './src/override/feedback.ts';
 import { viewFeedback } from './src/override/feedback-view.ts';
 import { createRuleSuggestions } from './src/classifier/rule-suggestions.ts';
+import { createModelTests } from './src/classifier/model-tests.ts';
 import { resolveUserNames } from './src/classifier/user-names.ts';
 import { listMergedNumbers, personOf } from './src/store/contact-links.ts';
 import { refileAfterMerge } from './src/store/contact-merge.ts';
@@ -157,6 +158,7 @@ const contactMerging = createContactMerging({
   resume: (contactId) => manualOverride.runCommand(contactId, 'resume'),
 });
 const contactDirectory = createContactDirectory();
+const modelTests = createModelTests();
 const ruleSuggestions = createRuleSuggestions({ userNames: () => resolveUserNames(sock?.user?.name) });
 const feedback = createFeedback({
   sendToSelf: (text) => sendToSelf(currentSocket(), text),
@@ -249,6 +251,7 @@ async function start() {
     auditLog: { getPage: getAuditLogPage, getStats: getAuditLogStats },
     feedback: { view: viewFeedback, give: feedback.give, remove: removeCorrection },
     ruleSuggestions,
+    modelTests,
     traces: { withTrace: entriesWithTrace, get: getClassifierTrace },
     blocks: { countActive: countActiveBlocks },
     getRecap: (week, zone) => {
@@ -369,6 +372,7 @@ async function shutdown(signal: string, exitCode = 0): Promise<void> {
   clearInterval(recapCheck);
   await controlServer?.close();
   ruleSuggestions.discard();
+  modelTests.stop();
   await unblockScheduler?.stop();
   await buffer.flushAll();
   await Promise.allSettled([...pendingBursts(), ...pendingCallEvents(), ...feedback.pendingUndos()]);

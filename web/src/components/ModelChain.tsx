@@ -3,11 +3,14 @@ import { Reorder, useDragControls } from 'motion/react';
 import { GripVertical, X } from 'lucide-react';
 import { addModels, ANY_MODEL, moveModel } from '@/lib/modelChain';
 import { noteOn } from '@/lib/modelGuide';
+import { resultText } from '@/lib/modelTestText';
 import type { ModelList } from '@/lib/useInstalledModels';
+import type { ModelTestControls } from '@/lib/useModelTest';
 import { cn } from '@/lib/utils';
 import { CrossFade } from './CrossFade';
 import { ModelPicker } from './ModelPicker';
 import { ModelPresets } from './ModelPresets';
+import { ModelTestButton, ModelTestNote } from './ModelTest';
 import { SmoothHeight } from './SmoothHeight';
 
 const SETTLE = { type: 'spring', visualDuration: 0.3, bounce: 0.2 } as const;
@@ -20,11 +23,12 @@ interface ModelChainProps {
   // What the service offers.
   list: ModelList;
   saveFailed: boolean;
+  test: ModelTestControls;
   onChange: (models: string[]) => void;
 }
 
 /** The models a message goes to, one after the other: dragged into order, taken out, or added to. */
-export function ModelChain({ models, list, saveFailed, onChange }: ModelChainProps) {
+export function ModelChain({ models, list, saveFailed, test, onChange }: ModelChainProps) {
   // The order while a row is held. It is saved when the row is let go.
   const [dragged, setDragged] = useState<string[] | null>(null);
   // Counts the lists chosen as a whole. Their rows fade in together: gliding to their new places, they would cross over each other.
@@ -33,6 +37,13 @@ export function ModelChain({ models, list, saveFailed, onChange }: ModelChainPro
   const rootRef = useRef<HTMLDivElement>(null);
   const order = dragged ?? models;
   const offered = list.models?.map(({ name }) => name);
+  const testable = models.filter((name) => name !== ANY_MODEL).length;
+
+  function testedNote(name: string): string | undefined {
+    const { messages, test: latest } = test.status ?? {};
+    const result = latest?.results.find(({ model }) => model === name);
+    return messages && latest && result ? resultText(result, { messages, running: latest.running }) : undefined;
+  }
 
   function focusLater(selector: string): void {
     requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>(selector)?.focus());
@@ -74,6 +85,7 @@ export function ModelChain({ models, list, saveFailed, onChange }: ModelChainPro
                   order={order}
                   place={i + 1}
                   isAny={name === ANY_MODEL && offered?.includes(ANY_MODEL) === true}
+                  tested={testedNote(name)}
                   isUnlisted={offered !== undefined && !offered.includes(name)}
                   onDrop={() => {
                     if (dragged && dragged.join() !== models.join()) onChange(dragged);
@@ -87,9 +99,11 @@ export function ModelChain({ models, list, saveFailed, onChange }: ModelChainPro
           </CrossFade>
         </SmoothHeight>
       </div>
-      <div className="pt-2.5">
+      <div className="flex flex-wrap items-center gap-2 pt-2.5">
         <ModelPicker chosen={models} list={list} saveFailed={saveFailed} onAdd={(names) => onChange(addModels(models, names))} onRemove={(name) => onChange(models.filter((other) => other !== name))} />
+        {testable > 0 && <ModelTestButton {...test} modelCount={testable} />}
       </div>
+      {testable > 0 && <ModelTestNote {...test} modelCount={testable} />}
       <p role="status" className="sr-only">
         {announcement}
       </p>
@@ -102,16 +116,18 @@ interface ModelRowProps {
   order: string[];
   place: number;
   isAny: boolean;
+  // How it does in the test, or did.
+  tested: string | undefined;
   isUnlisted: boolean;
   onDrop: () => void;
   onMove: (by: number) => void;
   onRemove: () => void;
 }
 
-function ModelRow({ name, order, place, isAny, isUnlisted, onDrop, onMove, onRemove }: ModelRowProps) {
+function ModelRow({ name, order, place, isAny, tested, isUnlisted, onDrop, onMove, onRemove }: ModelRowProps) {
   const controls = useDragControls();
   const [held, setHeld] = useState(false);
-  const detail = isAny ? `${name}: the service picks` : isUnlisted ? "Not on this service's list" : noteOn(name);
+  const detail = isAny ? `${name}: the service picks` : (tested ?? (isUnlisted ? "Not on this service's list" : noteOn(name)));
 
   function moveByKey(event: KeyboardEvent): void {
     const by = KEY_MOVES[event.key];
@@ -141,7 +157,7 @@ function ModelRow({ name, order, place, isAny, isUnlisted, onDrop, onMove, onRem
       <div className={cn('flex min-w-0 flex-1 items-center self-stretch before:absolute before:top-0 before:right-3 before:left-10 before:h-px before:bg-border group-first/model:before:hidden', held && 'before:hidden')}>
         <span className="min-w-0 flex-1 py-2 leading-5">
           <span className="line-clamp-2 font-medium wrap-anywhere">{isAny ? 'Any other model' : name}</span>
-          {detail && <span className="block text-xs text-foreground/70">{detail}</span>}
+          {detail && <span className="block text-xs text-foreground/70 tabular-nums">{detail}</span>}
         </span>
         <button type="button" data-remove="" aria-label={`Remove ${name}`} title="Remove" className={ROW_BUTTON} onClick={onRemove}>
           <X className="size-4 stroke-[2.4]" aria-hidden="true" />

@@ -155,6 +155,12 @@ export function handleDemoRequest(backend: DemoBackend, method: string, url: URL
     const { models } = body;
     return Array.isArray(models) && models.every((name) => typeof name === 'string') ? fromResult(backend.setModelChain(models)) : badRequest('models must be a list of strings');
   }
+  if (segments.length === 2 && segments[0] === 'llm' && segments[1] === 'model-test') {
+    const { modelTest } = backend;
+    if (method === 'POST' && !modelTest.start()) return { status: 409, body: { error: 'another model test is still running' } };
+    if (method === 'DELETE') modelTest.stop();
+    return { status: 200, body: modelTest.status() };
+  }
   if (method === 'POST' && segments.length === 2 && segments[0] === 'settings') {
     return typeof body.value === 'string' ? fromResult(backend.setSetting(segments[1], body.value)) : badRequest('value must be a string');
   }

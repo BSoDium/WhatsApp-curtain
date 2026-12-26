@@ -26,6 +26,7 @@ import { usePushAlerts } from '@/lib/usePushAlerts';
 import { useSaveFailure } from '@/lib/useSaveFeedback';
 import { modelChainOf } from '@/lib/modelChain';
 import { useModelChain } from '@/lib/useModelChain';
+import { useModelTest } from '@/lib/useModelTest';
 import { MODEL_CHAIN_SAVE_KEY, settingSaveKey, useSettingsList } from '@/lib/useSettings';
 import { layOutSettings, NOTIFICATIONS_TITLE, type SettingsGroup } from '@/lib/settingsLayout';
 import { SHADOW_MODE_KEY } from '@/lib/useShadowMode';
@@ -316,6 +317,7 @@ interface ModelChainItemProps {
 
 function ModelChainItem({ setting, models, list, hasAddress, fallsBack, onChange }: ModelChainItemProps) {
   const saveFailure = useSaveFailure(MODEL_CHAIN_SAVE_KEY);
+  const test = useModelTest();
 
   function renderNote() {
     if (saveFailure) return <FieldNote tone="error">Not saved, so the previous list is back.</FieldNote>;
@@ -326,7 +328,7 @@ function ModelChainItem({ setting, models, list, hasAddress, fallsBack, onChange
 
   return (
     <SettingRow title={setting.label} description={setting.description} note={renderNote()}>
-      {(hasAddress || models.length > 0) && <ModelChain models={models} list={list} saveFailed={saveFailure !== undefined} onChange={onChange} />}
+      {(hasAddress || models.length > 0) && <ModelChain models={models} list={list} saveFailed={saveFailure !== undefined} test={test} onChange={onChange} />}
     </SettingRow>
   );
 }

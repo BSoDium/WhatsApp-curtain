@@ -27,6 +27,7 @@ function settingsRoutes(initial = FIXTURE_SETTINGS, models: object = { body: { m
         return {};
       },
     },
+    { match: '/api/llm/model-test', body: { messages: 10, test: null } },
     { match: '/api/settings', bodyFn: () => settings },
     {
       method: 'POST',
