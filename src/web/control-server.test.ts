@@ -214,10 +214,10 @@ function makeModelTests({ busy = false } = {}) {
     current: () => current,
     start: () => {
       if (busy) return { ok: false, error: 'another model test is still running' };
-      current = { running: true, messages: 10, results: [] };
+      current = { running: true, results: [] };
       return { ok: true };
     },
-    discard: () => (current = null),
+    stop: () => (current = null),
   };
 }
 
@@ -1244,12 +1244,12 @@ test('POST /api/rules/suggestion rejects a missing scope, and a second suggestio
 
 test('/api/llm/model-test starts, shows and stops a test, one at a time', async () => {
   const request = (base, method) => fetch(`${base}/api/llm/model-test`, { method, headers: authHeaders({ 'Content-Type': 'application/json' }) });
-  const running = { test: { running: true, messages: 10, results: [] } };
+  const running = { messages: 10, test: { running: true, results: [] } };
   await withServer({}, async (base) => {
-    assert.deepEqual(await (await request(base, 'GET')).json(), { test: null });
+    assert.deepEqual(await (await request(base, 'GET')).json(), { messages: 10, test: null });
     assert.deepEqual(await (await request(base, 'POST')).json(), running);
     assert.deepEqual(await (await request(base, 'GET')).json(), running);
-    assert.deepEqual(await (await request(base, 'DELETE')).json(), { test: null });
+    assert.deepEqual(await (await request(base, 'DELETE')).json(), { messages: 10, test: null });
   });
   await withServer({ modelTests: makeModelTests({ busy: true }) }, async (base) => assert.equal((await request(base, 'POST')).status, 409));
 });

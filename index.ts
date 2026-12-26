@@ -358,7 +358,7 @@ async function shutdown(signal: string, exitCode = 0): Promise<void> {
   clearInterval(outageCheck);
   await controlServer?.close();
   ruleSuggestions.discard();
-  modelTests.discard();
+  modelTests.stop();
   await unblockScheduler?.stop();
   await buffer.flushAll();
   await Promise.allSettled([...pendingBursts(), ...pendingCallEvents(), ...feedback.pendingUndos()]);

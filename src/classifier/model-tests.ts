@@ -9,8 +9,6 @@ import type { ModelTestResult } from './model-test.ts';
 
 export interface ModelTestState {
   running: boolean;
-  // How many messages each model is asked about.
-  messages: number;
   // In the order they are tested, the ones still waiting included.
   results: ModelTestResult[];
 }
@@ -45,10 +43,11 @@ export function createModelTests({ test = testModel }: { test?: typeof testModel
     emitControlEvent('model-test');
   }
 
-  function discard(): void {
-    run?.abort();
+  function stop(finished: ModelTestResult[]): void {
+    if (!run) return;
+    run.abort();
     run = null;
-    if (state) update(null);
+    update(finished.length > 0 ? { running: false, results: finished } : null);
   }
 
   async function execute(models: string[], { signal }: AbortController): Promise<void> {
@@ -59,7 +58,7 @@ export function createModelTests({ test = testModel }: { test?: typeof testModel
         signal,
         onProgress: (result) => {
           if (signal.aborted || !state) return;
-          if (apiHost() !== host) discard();
+          if (apiHost() !== host) stop([]);
           else update({ ...state, results: state.results.map((other) => (other.model === model ? result : other)) });
         },
       });
@@ -86,14 +85,14 @@ export function createModelTests({ test = testModel }: { test?: typeof testModel
       const thisRun = new AbortController();
       run = thisRun;
       host = apiHost();
-      update({ running: true, messages: MODEL_TEST_MESSAGES.length, results: models.map(untested) });
+      update({ running: true, results: models.map(untested) });
       void execute(models, thisRun)
         .catch((err: unknown) => logger.error({ err }, 'model test failed'))
         .finally(() => finish(thisRun));
       return { ok: true };
     },
 
-    /** Stops a running test, or dismisses finished results. */
-    discard,
+    /** Stops a running test. The models it was done with keep their results, which cost their share of the quota. */
+    stop: () => stop(state?.results.filter(({ asked, gaveUp }) => gaveUp || asked === MODEL_TEST_MESSAGES.length) ?? []),
   };
 }

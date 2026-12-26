@@ -35,6 +35,7 @@ import { apiHost } from '../classifier/llm-client.ts';
 import type { LlmProvider } from '../classifier/llm-client.ts';
 import { GLOBAL_SCOPE } from '../classifier/rule-suggestion.ts';
 import type { RuleSuggestions } from '../classifier/rule-suggestions.ts';
+import { MODEL_TEST_MESSAGES } from '../classifier/model-test-messages.ts';
 import type { ModelTests } from '../classifier/model-tests.ts';
 
 interface ControlServerDependencies {
@@ -587,10 +588,10 @@ async function handleApi(
         return true;
       }
     } else if (req.method === 'DELETE') {
-      modelTests.discard();
+      modelTests.stop();
     }
     if (req.method === 'POST' || req.method === 'DELETE' || req.method === 'GET') {
-      sendJson(res, 200, { test: modelTests.current() });
+      sendJson(res, 200, { messages: MODEL_TEST_MESSAGES.length, test: modelTests.current() });
       return true;
     }
   }
@@ -919,7 +920,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, deps: Co
  *     remove: (auditLogId: number) => { ok: true } | { ok: false, reason: string, error: string },
  *   },
  *   ruleSuggestions: { current: () => object | null, estimate: (scope: string) => object | null, start: (scope: string) => boolean, discard: () => void },
- *   modelTests: { current: () => object | null, start: () => { ok: boolean, error?: string }, discard: () => void },
+ *   modelTests: { current: () => object | null, start: () => { ok: boolean, error?: string }, stop: () => void },
  *   blocks: { countActive: () => number },
  *   allowedLogin: string | undefined,
  * }} deps

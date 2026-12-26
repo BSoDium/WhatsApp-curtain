@@ -6,7 +6,7 @@ import type { ModelTestResult } from './model-test.ts';
 
 process.env.DB_PATH = 'data/test-model-test.test.sqlite';
 
-const { testModel } = await import('./model-test.ts');
+const { testModel, untested } = await import('./model-test.ts');
 const { createModelTests } = await import('./model-tests.ts');
 const { MODEL_TEST_MESSAGES } = await import('./model-test-messages.ts');
 const { setModelChain, setSetting } = await import('../store/settings.ts');
@@ -102,13 +102,35 @@ test('tests every saved model but "auto", one run at a time', async () => {
   assert.equal(tests.start().ok, true);
 });
 
-test('stops for good when discarded', async () => {
+test('stops for good, and keeps only the results of models it was done with', async () => {
+  useApi(['a', 'b', 'c']);
+  const tested: string[] = [];
+  const tests = createModelTests({
+    test: async (model, { onProgress }) => {
+      tested.push(model);
+      onProgress({ ...untested(model), asked: model === 'a' ? 10 : 3 });
+      if (model === 'b') tests.stop();
+    },
+  });
+
+  tests.start();
+  await settle();
+
+  assert.deepEqual(tested, ['a', 'b']);
+  assert.equal(tests.current()?.running, false);
+  assert.deepEqual(tests.current()?.results.map(({ model }) => model), ['a']);
+
+  tests.stop();
+  assert.equal(tests.current()?.results.length, 1);
+});
+
+test('leaves nothing when stopped before a model was done', async () => {
   useApi(['a', 'b']);
   const { tested, release, fake } = heldTest();
   const tests = createModelTests({ test: fake });
 
   tests.start();
-  tests.discard();
+  tests.stop();
   release();
   await settle();
 
