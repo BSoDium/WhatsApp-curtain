@@ -8,6 +8,7 @@ import { ModelSourceLabel } from './ModelSourceLabel';
 import { FeedbackButtons, type FeedbackActions } from './FeedbackButtons';
 import { formatCategory, formatShortTimestamp, formatTimestamp } from '@/lib/activity';
 import { numberLabel } from '@/lib/contact';
+import { friendlyError } from '@/lib/errorMessage';
 import { ACTIVITY_ROW, MESSAGE_CELL, NARROW_ONLY, WIDE_CELL, WIDE_FLEX } from '@/lib/activityLayout';
 import { useExpandableText } from '@/lib/useExpandableText';
 import { useIsTruncated } from '@/lib/useIsTruncated';
@@ -58,8 +59,8 @@ export function ActivityRow({ entry, ...feedbackActions }: FeedbackActions & { e
               </p>
             )}
             {entry.error && (
-              <p data-truncatable className={cn('mt-0.5 text-xs text-destructive', clipped ? 'truncate' : 'overflow-hidden')}>
-                {entry.error}
+              <p data-truncatable className={cn('mt-0.5 text-xs text-destructive', clipped ? 'truncate' : 'overflow-hidden')} title={entry.error}>
+                {friendlyError(entry.error)}
               </p>
             )}
           </div>

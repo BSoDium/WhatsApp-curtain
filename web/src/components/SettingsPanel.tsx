@@ -18,6 +18,7 @@ import { ModelSelect } from './ModelSelect';
 import { ModelChain } from './ModelChain';
 import { SegmentedChoice } from './SegmentedChoice';
 import { MissingModelHint } from './MissingModelHint';
+import { friendlyError } from '@/lib/errorMessage';
 import { MODEL_SETTINGS, isModelMissing, type LlmProvider } from '@/lib/modelSettings';
 import { useInstalledModels, type ModelList } from '@/lib/useInstalledModels';
 import { usePushAlerts } from '@/lib/usePushAlerts';
@@ -188,7 +189,7 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
       aria-label={setting.label}
       aria-invalid={invalid || undefined}
       aria-describedby={noteId}
-      className={setting.type === 'string' ? 'w-48 bg-background sm:w-56' : 'w-18 bg-background tabular-nums'}
+      className={setting.type === 'string' ? 'w-full bg-background sm:w-56' : 'w-18 bg-background tabular-nums'}
       onChange={(e) => {
         setDraft(e.target.value);
         onValidationChange(undefined);
@@ -205,7 +206,7 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
   if (!setting.secret || setting.value === '') return input;
 
   return (
-    <div className="relative">
+    <div className="relative max-sm:w-full">
       {input}
       <Button
         type="button"
@@ -235,7 +236,7 @@ function SettingItem({ setting, pending, modelLists, firstBlock, onSave }: Setti
     if (saveFailure) return <FieldNote tone="error" id={noteId}>Not saved, so the previous value is back.</FieldNote>;
     if (setting.key === 'LLM_BASE_URL' && setting.value.trim() === '') return <FieldNote tone="caution" id={noteId}>Enter an address, or the API can't be used.</FieldNote>;
     if (modelLists.api.error && setting.key === (KEY_REFUSED.test(modelLists.api.error) ? 'LLM_API_KEY' : 'LLM_BASE_URL')) {
-      return <FieldNote tone="caution" id={noteId}>{`Couldn't list this API's models: ${modelLists.api.error}`}</FieldNote>;
+      return <FieldNote tone="caution" id={noteId}>{`Couldn't list this API's models. ${friendlyError(modelLists.api.error)}`}</FieldNote>;
     }
     if (isModelMissing(setting, modelLists.ollama.models)) {
       return (
@@ -260,12 +261,14 @@ function SettingItem({ setting, pending, modelLists, firstBlock, onSave }: Setti
     />
   );
   const fullWidth = setting.options !== undefined;
+  const isTextField = setting.type === 'string' && !fullWidth && !(MODEL_SETTINGS[setting.key] && (modelLists.ollama.models || modelLists.ollama.loading));
 
   return (
     <SettingRow
       title={setting.label}
       description={setting.description}
       control={fullWidth ? undefined : field}
+      stacked={isTextField}
       note={renderNote()}
     >
       {fullWidth && field}

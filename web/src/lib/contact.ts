@@ -1,4 +1,5 @@
 import { formatTimeLeft } from './duration';
+import { spacePhoneNumber } from './phoneNumber';
 import type { BlockState, Contact, RosterEntry } from './types';
 
 // A small fixed palette, not a full HSL wheel, so colors stay legible against both light and dark surfaces without per-theme tuning.
@@ -80,7 +81,7 @@ export function chatUrl(contactId: string): string | null {
 }
 
 export function numberLabel(contactId: string): string {
-  return contactId.endsWith(PHONE_JID_SUFFIX) ? `+${contactId.slice(0, -PHONE_JID_SUFFIX.length)}` : 'Hidden number';
+  return contactId.endsWith(PHONE_JID_SUFFIX) ? spacePhoneNumber(`+${contactId.slice(0, -PHONE_JID_SUFFIX.length)}`) : 'Hidden number';
 }
 
 function comparableName(name: string): string {

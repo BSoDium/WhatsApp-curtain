@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from './api';
 import { subscribeControlEvents } from './controlEvents';
+import { errorMessage } from './errorMessage';
 import type { RuleSuggestionStatus } from './types';
 
 const PATH = '/api/rules/suggestion';
@@ -8,10 +9,6 @@ const PATH = '/api/rules/suggestion';
 export interface SuggestionError {
   title: string;
   detail: string;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** The server's one rule suggestion, live over SSE. It runs there, so leaving the page or locking the phone doesn't stop it. */

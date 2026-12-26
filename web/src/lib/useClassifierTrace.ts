@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from './api';
+import { errorMessage } from './errorMessage';
 import type { ClassifierExchange } from './types';
 
 interface ClassifierTrace {
@@ -18,7 +19,7 @@ export function useClassifierTrace(entryId: number): ClassifierTrace {
       setExchanges((await apiFetch<{ exchanges: ClassifierExchange[] }>(`/api/audit-log/${entryId}/trace`)).exchanges);
       setError(null);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     }
   }, [entryId]);
 

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCategory, formatShortTimestamp, formatTimestamp } from '@/lib/activity';
+import { friendlyError } from '@/lib/errorMessage';
 import type { AuditLogEntry } from '@/lib/types';
 import { useClassifierTrace } from '@/lib/useClassifierTrace';
 import { useCopyToClipboard } from '@/lib/useCopyToClipboard';
@@ -33,7 +34,7 @@ function JudgedMessage({ entry }: { entry: AuditLogEntry }) {
       {(reason || error) && (
         <p className="mt-1.5 max-w-full text-xs leading-4 wrap-anywhere text-group-muted-foreground">
           {reason && category && category !== 'none' && `${formatCategory(category)}: `}
-          {reason || error}
+          {reason || (error && friendlyError(error))}
         </p>
       )}
     </div>

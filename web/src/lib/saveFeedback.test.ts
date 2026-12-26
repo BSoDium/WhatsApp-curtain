@@ -65,10 +65,10 @@ describe('createSaveFeedback', () => {
     const feedback = createSaveFeedback();
     const run = vi.fn().mockRejectedValueOnce(new Error('locked')).mockResolvedValueOnce(undefined);
     const result = await feedback.trackSave({ key: 'a', failureMessage: "Couldn't save A", run });
-    expect(result).toEqual({ ok: false, reason: 'locked' });
+    expect(result).toEqual({ ok: false, reason: 'Locked.' });
     await feedback.trackSave({ key: 'b', failureMessage: 'x', run: async () => {} });
     vi.advanceTimersByTime(SAVED_CONFIRMATION_MS * 10);
-    expect(feedback.getState().failures).toMatchObject([{ key: 'a', message: "Couldn't save A", reason: 'locked' }]);
+    expect(feedback.getState().failures).toMatchObject([{ key: 'a', message: "Couldn't save A", reason: 'Locked.' }]);
     await feedback.getState().failures[0].retry();
     expect(run).toHaveBeenCalledTimes(2);
     expect(feedback.getState().failures).toEqual([]);

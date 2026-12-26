@@ -3,6 +3,8 @@ import { apiFetch } from './api';
 import { subscribeControlEvents } from './controlEvents';
 import { numberLabel } from './contact';
 import { blockCapSaveKey, callThresholdSaveKey } from './contactSaveKeys';
+import { errorMessage } from './errorMessage';
+import { readableName } from './phoneNumber';
 import { reuseUnchanged } from './reuseUnchanged';
 import { trackSave, type SaveResult } from './saveFeedback';
 import type { Contact, ControlError, OverrideCommand, RosterEntry } from './types';
@@ -10,8 +12,8 @@ import type { Contact, ControlError, OverrideCommand, RosterEntry } from './type
 // Fallback for what the SSE stream misses, so it can be far slower than a real poll.
 const FALLBACK_POLL_MS = 30_000;
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+function withReadableNames<T extends { name: string }>(people: T[]): T[] {
+  return people.map((person) => ({ ...person, name: readableName(person.name) }));
 }
 
 const COMMAND_VERBS: Record<OverrideCommand, string> = {
@@ -45,7 +47,7 @@ export function useControlData(initialSelectedId: string | null = null) {
   // Named function expressions, not bare arrows, so a retry closure can call the in-progress function by name.
   const refreshContacts = useCallback(async function refreshContacts() {
     try {
-      const next = await apiFetch<Contact[]>('/api/contacts');
+      const next = withReadableNames(await apiFetch<Contact[]>('/api/contacts'));
       setContacts((current) => reuseUnchanged(current, next));
       setLastRefreshedAt(Date.now());
       setError((current) => (current?.retry === refreshContacts ? null : current));
@@ -58,7 +60,7 @@ export function useControlData(initialSelectedId: string | null = null) {
 
   const refreshRoster = useCallback(async function refreshRoster() {
     try {
-      const next = await apiFetch<RosterEntry[]>('/api/roster');
+      const next = withReadableNames(await apiFetch<RosterEntry[]>('/api/roster'));
       setRoster((current) => reuseUnchanged(current, next));
       setLastRefreshedAt(Date.now());
       setError((current) => (current?.retry === refreshRoster ? null : current));

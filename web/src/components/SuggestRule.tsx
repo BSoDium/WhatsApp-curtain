@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { PenLine, RotateCcw, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { friendlyError } from '@/lib/errorMessage';
 import type { RuleSuggestion, RuleSuggestionStatus } from '@/lib/types';
 import { useFollowIntoView } from '@/lib/useFollowIntoView';
 import { useRuleSuggestion, type SuggestionError } from '@/lib/useRuleSuggestion';
@@ -61,7 +62,7 @@ function usageWarning({ requests, tokens }: NonNullable<RuleSuggestionStatus['es
 function noticeFor(error: SuggestionError | null, suggestion: RuleSuggestion | null, isGlobal: boolean) {
   if (error) return { tone: 'fault', ...error } as const;
   if (suggestion?.status !== 'failed') return null;
-  if (!suggestion.noFeedback) return { tone: 'fault', title: 'No rule was written', detail: suggestion.error } as const;
+  if (!suggestion.noFeedback) return { tone: 'fault', title: 'No rule was written', detail: friendlyError(suggestion.error) } as const;
   return { tone: 'unrated', title: UNRATED_TITLE, detail: `Rate a few ${isGlobal ? '' : 'from this contact '}in the activity list, then try again.` } as const;
 }
 

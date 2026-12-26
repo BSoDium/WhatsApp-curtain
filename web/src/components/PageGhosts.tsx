@@ -50,15 +50,18 @@ export function SettingsGhost() {
   );
 }
 
+/** Its columns go by the window, like those of `SettingsGhost`, for the two that `PolicyEditor` then has. */
 export function PolicyGhost() {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex h-96 min-h-[50vh] flex-col gap-3 rounded-2xl bg-group p-4">
-        {RULE_LINE_WIDTHS.map((width, i) => (
-          <Skeleton key={i} className={cn('h-3.5', width, FILL)} />
-        ))}
+    <div className="grid items-start gap-6 min-[1400px]:grid-cols-[minmax(0,52.5rem)_minmax(22rem,1fr)]">
+      <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex h-[24.875rem] min-h-[50vh] flex-col gap-3 rounded-2xl bg-group p-4 min-[1400px]:min-h-0">
+          {RULE_LINE_WIDTHS.map((width, i) => (
+            <Skeleton key={i} className={cn('h-3.5', width, FILL)} />
+          ))}
+        </div>
+        <Skeleton className="h-9 w-18 self-end rounded-full bg-group" />
       </div>
-      <Skeleton className="h-9 w-18 self-end rounded-full bg-group" />
       <div className="rounded-2xl bg-group px-4 pb-1">
         <SettingGhost />
       </div>

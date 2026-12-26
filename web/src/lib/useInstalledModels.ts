@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from './api';
+import { rawErrorMessage } from './errorMessage';
 
 export interface InstalledModel {
   name: string;
@@ -10,6 +11,7 @@ export interface InstalledModel {
 // models is null until the source has answered, so the model fields fall back to free text instead of an empty picker.
 export interface ModelList {
   models: InstalledModel[] | null;
+  // As the server worded it, since Settings tells a refused key by it.
   error: string | null;
   loading: boolean;
 }
@@ -31,7 +33,7 @@ export function useInstalledModels(source: keyof typeof MODEL_ENDPOINTS, sourceK
     let cancelled = false;
     apiFetch<{ models: InstalledModel[] }>(MODEL_ENDPOINTS[source])
       .then(({ models }) => !cancelled && setList({ models, error: null, loading: false }))
-      .catch((err: unknown) => !cancelled && setList({ models: null, error: err instanceof Error ? err.message : String(err), loading: false }));
+      .catch((err: unknown) => !cancelled && setList({ models: null, error: rawErrorMessage(err), loading: false }));
     return () => {
       cancelled = true;
     };

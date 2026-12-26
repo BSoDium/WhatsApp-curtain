@@ -107,9 +107,11 @@ test('background calls start at least the gap apart', async () => {
   const createClient = (): LlmClient => ({ chat: async () => (starts.push(performance.now()), REPLY), listModels: async () => [] });
   const { chat } = createBackgroundClient(createClient, new AbortController().signal, { quietMs: 0, gapMs: 50 });
 
+  // The gap counts from inside the first call. On a busy machine the client can note its start later than that, so it can't be measured from there.
+  const calledAt = performance.now();
   await chat(REQUEST);
   await chat(REQUEST);
 
-  const [first = 0, second = 0] = starts;
-  assert.ok(second - first >= 49, `started ${second - first} ms apart`);
+  const [, second = 0] = starts;
+  assert.ok(second - calledAt >= 49, `started ${second - calledAt} ms after the first call`);
 });

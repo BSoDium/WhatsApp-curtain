@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { errorMessage } from '@/lib/errorMessage';
 import { FLOATING_CARD } from '@/lib/floatingCard';
 import { isRemoved, isUndoPending, mistakePrompt, undoTitle } from '@/lib/feedback';
 import { trackSave } from '@/lib/saveFeedback';
@@ -106,7 +107,7 @@ function MistakeContent({ entry: latestEntry, marked: latestMarked, onSubmit, on
     } catch (err: unknown) {
       if (!rootRef.current) return reportAfterClosing(err, send);
       console.error("Couldn't send the feedback", err);
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
       setBusy(null);
     }
   }

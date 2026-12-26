@@ -116,7 +116,7 @@ test('a failure stays in the open popover, with the note', async () => {
   await press('Should have been removed');
   await fail();
 
-  expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain('Request failed (500)');
+  expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain('Something went wrong on the server');
   expect(button('Should have been removed').getAttribute('aria-disabled')).toBe('false');
   expect(saveFeedback.getState().failures).toEqual([]);
 });
@@ -131,7 +131,7 @@ test('a failure after the popover was closed is reported by the save pill, which
   await fail();
 
   const [failure] = saveFeedback.getState().failures;
-  expect(failure).toMatchObject({ message: "Your feedback wasn't saved", reason: 'Request failed (500)' });
+  expect(failure).toMatchObject({ message: "Your feedback wasn't saved", reason: 'Something went wrong on the server. Try again in a moment.' });
   send.mockResolvedValueOnce(undefined);
   await act(() => failure.retry());
   expect(send).toHaveBeenCalledTimes(2);

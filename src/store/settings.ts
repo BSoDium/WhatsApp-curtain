@@ -76,7 +76,7 @@ export const SETTINGS: readonly SettingDef[] = [
     section: 'classifier',
     label: 'Where messages are checked',
     description:
-      'On this machine, messages stay with you. An online service can use a far stronger model, but receives every checked message and the recent conversation, so only pick one you trust with these chats.',
+      'On this machine, messages stay with you. An online service can use a far stronger model, but sees these chats, so pick one you trust.',
     type: 'string',
     default: 'ollama',
     options: ['ollama', 'openai'],

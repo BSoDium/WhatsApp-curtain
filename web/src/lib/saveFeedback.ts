@@ -1,3 +1,5 @@
+import { errorMessage } from './errorMessage';
+
 // A save that settles faster than this goes straight to "Saved", rather than flashing a spinner first.
 const SLOW_SAVE_MS = 400;
 export const SAVED_CONFIRMATION_MS = 2000;
@@ -25,10 +27,6 @@ interface TrackedSave<T> {
 }
 
 export type SaveResult<T> = { ok: true; value: T } | { ok: false; reason: string };
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 export function createSaveFeedback() {
   let state: SaveFeedbackState = { phase: 'idle', pending: 0, failures: [] };
