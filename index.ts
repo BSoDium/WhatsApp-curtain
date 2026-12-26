@@ -1,7 +1,8 @@
 import { createLogger } from './src/cli/logger.ts';
 import { installLibsignalLogFilter } from './src/cli/libsignal-log-filter.ts';
 import { connectWhatsApp } from './src/whatsapp/connection.ts';
-import type { CloseInfo } from './src/whatsapp/connection.ts';
+import { closeMessageSecretStores } from './src/whatsapp/message-secret-store.ts';
+import type { CloseInfo } from './src/whatsapp/close-info.ts';
 import { getConnectionState, setConnectionState } from './src/whatsapp/connection-state.ts';
 import { createDnsFailureWatchdog } from './src/whatsapp/dns-failure-watchdog.ts';
 import { createDeliveryWatchdog } from './src/whatsapp/delivery-watchdog.ts';
@@ -358,6 +359,7 @@ async function shutdown(signal: string, exitCode = 0): Promise<void> {
   await unblockScheduler?.stop();
   await buffer.flushAll();
   await Promise.allSettled([...pendingBursts(), ...pendingCallEvents(), ...feedback.pendingUndos()]);
+  closeMessageSecretStores();
   closeDb();
   process.exit(exitCode);
 }

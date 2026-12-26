@@ -5,12 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { initAuthCreds } from '@whiskeysockets/baileys';
 import { useDurableAuthState } from './auth-state.ts';
+import { closeMessageSecretStores } from './message-secret-store.ts';
 
 async function withDir(run: (dir: string) => Promise<void>) {
   const dir = await mkdtemp(join(tmpdir(), 'auth-state-'));
   try {
     await run(dir);
   } finally {
+    closeMessageSecretStores();
     await rm(dir, { recursive: true, force: true });
   }
 }
@@ -170,5 +172,40 @@ test('fresh credentials from initAuthCreds satisfy the credentials check', async
     await writeFile(join(dir, 'creds.json'), JSON.stringify(initAuthCreds()));
     const { recovery } = await useDurableAuthState(dir);
     assert.equal(recovery, 'none');
+  });
+});
+
+test('message secrets go to one database, never to a file per message', async () => {
+  await withDir(async (dir) => {
+    const { state } = await useDurableAuthState(dir);
+    const before = await readdir(dir);
+    const record = { secret: new Uint8Array([1, 2, 3]), timestampS: 1_700_000_000 };
+    await state.keys.set({ 'message-secret': { 'chat_sender_A': record, 'chat_sender_B': record } });
+
+    assert.deepEqual(await readdir(dir), before);
+    const { chat_sender_A: stored } = await state.keys.get('message-secret', ['chat_sender_A', 'unknown']);
+    assert.deepEqual(new Uint8Array(stored.secret), record.secret);
+    assert.equal(stored.timestampS, record.timestampS);
+  });
+});
+
+test('one write can carry message secrets and key files together', async () => {
+  await withDir(async (dir) => {
+    const { state } = await useDurableAuthState(dir);
+    await state.keys.set({ 'message-secret': { a: { secret: new Uint8Array([1]) } }, 'lid-mapping': { '123': '456@lid' } });
+
+    assert.ok((await state.keys.get('message-secret', ['a'])).a);
+    assert.deepEqual(await state.keys.get('lid-mapping', ['123']), { '123': '456@lid' });
+  });
+});
+
+test('listIds names the stored sessions and message secrets', async () => {
+  await withDir(async (dir) => {
+    const { state } = await useDurableAuthState(dir);
+    await state.keys.set({ session: { '336.0': new Uint8Array([1]), '336_1.2': new Uint8Array([1]) }, 'message-secret': { a: { secret: new Uint8Array([1]) } } });
+
+    assert.ok(state.keys.listIds);
+    assert.deepEqual((await Array.fromAsync(state.keys.listIds('session'))).sort(), ['336.0', '336_1.2']);
+    assert.deepEqual(await Array.fromAsync(state.keys.listIds('message-secret')), ['a']);
   });
 });

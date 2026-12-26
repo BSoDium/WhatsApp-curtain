@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { BufferJSON, initAuthCreds, proto } from '@whiskeysockets/baileys';
 import type { AuthenticationCreds, AuthenticationState, SignalDataSet, SignalDataTypeMap } from '@whiskeysockets/baileys';
 import { createLogger } from '../cli/logger.ts';
+import { openMessageSecretStore } from './message-secret-store.ts';
 
 const logger = createLogger('auth-state');
 
@@ -10,6 +11,8 @@ const CREDS_FILE = 'creds.json';
 const CREDS_BACKUP_FILE = 'creds.json.bak';
 const TMP_SUFFIX = '.tmp';
 const CORRUPT_SUFFIX = 'corrupt';
+const JSON_SUFFIX = '.json';
+const MESSAGE_SECRET = 'message-secret';
 
 export type AuthRecovery = 'none' | 'restored-from-backup' | 'discarded-corrupt';
 
@@ -145,7 +148,9 @@ async function loadCreds(dir: string): Promise<{ creds: AuthenticationCreds; rec
  * that then overwrite the real ones — a power cut mid-write turns into a
  * permanent QR-scan loop.
  *
- * Keeps the same on-disk layout. Every write is atomic and fsynced;
+ * Keeps the same on-disk layout, except for message secrets: Baileys stores one
+ * per message, so those go to a small database (`message-secret-store.ts`)
+ * instead of a file each. Every write is atomic and fsynced;
  * `creds.json` is mirrored to `creds.json.bak`, which is restored on load if
  * the primary is unreadable. If neither is usable the corrupt file is renamed
  * aside (never deleted) and `recovery` is `'discarded-corrupt'`, so the caller
@@ -155,6 +160,7 @@ export async function useDurableAuthState(dir: string): Promise<DurableAuthState
   await mkdir(dir, { recursive: true });
   await removeStaleTempFiles(dir);
   const { creds, recovery } = await loadCreds(dir);
+  const messageSecrets = openMessageSecretStore(dir);
 
   const writeJson = (file: string, data: unknown): Promise<void> => {
     const filePath = join(dir, fileNameFor(file));
@@ -170,6 +176,8 @@ export async function useDurableAuthState(dir: string): Promise<DurableAuthState
     creds,
     keys: {
       get: async <T extends keyof SignalDataTypeMap>(type: T, ids: string[]) => {
+        if (type === MESSAGE_SECRET) return messageSecrets.get(ids) as { [id: string]: SignalDataTypeMap[T] };
+
         const data: { [id: string]: SignalDataTypeMap[T] } = {};
         await Promise.all(
           ids.map(async (id) => {
@@ -185,16 +193,30 @@ export async function useDurableAuthState(dir: string): Promise<DurableAuthState
         );
         return data;
       },
-      set: async (data: SignalDataSet) => {
+      set: async ({ [MESSAGE_SECRET]: secrets, ...files }: SignalDataSet) => {
+        if (secrets) messageSecrets.set(secrets);
+
         const tasks: Promise<void>[] = [];
-        for (const category of Object.keys(data) as (keyof SignalDataSet)[]) {
-          for (const [id, value] of Object.entries(data[category] ?? {})) {
+        for (const category of Object.keys(files) as (keyof typeof files)[]) {
+          for (const [id, value] of Object.entries(files[category] ?? {})) {
             const file = `${category}-${id}.json`;
             tasks.push(value ? writeJson(file, value) : removeFile(file));
           }
         }
+        if (tasks.length === 0) return;
         await Promise.all(tasks);
         await syncDirectory(dir);
+      },
+      // Baileys lists message secrets and sessions only; the ids of other types can hold characters fileNameFor replaces.
+      listIds: async function* (type) {
+        if (type === MESSAGE_SECRET) {
+          yield* messageSecrets.listIds();
+          return;
+        }
+        const prefix = `${type}-`;
+        for (const name of await readdir(dir)) {
+          if (name.startsWith(prefix) && name.endsWith(JSON_SUFFIX)) yield name.slice(prefix.length, -JSON_SUFFIX.length);
+        }
       },
     },
   };

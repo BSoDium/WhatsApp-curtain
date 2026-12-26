@@ -90,7 +90,7 @@ async function reconcileBlocks(sock: WASocket, active: BlockRecord[], graceMs = 
  * Keeps the local block records in step with contacts unblocked from the
  * phone: `blocklist.update` covers it live, and `reconcile` (run once the
  * connection opens) covers one that happened while the app was offline.
- * Baileys never emits `blocklist.set`, so the full list has to be fetched.
+ * WhatsApp never pushes the full list, so it has to be fetched.
  * `reconcileContact` is the same check for one contact, run right before a
  * strike would escalate to a block: a missed `blocklist.update` otherwise
  * leaves a stale "active" record that silently swallows every later block.

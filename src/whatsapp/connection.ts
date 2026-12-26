@@ -1,23 +1,16 @@
-import { makeWASocket, DisconnectReason, fetchLatestWaWebVersion } from '@whiskeysockets/baileys';
-import { Boom } from '@hapi/boom';
+import { makeWASocket, fetchLatestWaWebVersion } from '@whiskeysockets/baileys';
 import qrcode from 'qrcode-terminal';
 import QRCode from 'qrcode';
 import pino from 'pino';
 import { colors } from '../cli/terminal-output.ts';
 import { createLogger } from '../cli/logger.ts';
 import { useDurableAuthState } from './auth-state.ts';
+import { describeClose } from './close-info.ts';
+import type { CloseInfo } from './close-info.ts';
 import type { WASocket } from '@whiskeysockets/baileys';
 
 const VERSION_FETCH_TIMEOUT_MS = 10_000;
 const logger = createLogger('whatsapp');
-
-export interface CloseInfo {
-  statusCode: number | undefined;
-  shouldReconnect: boolean;
-  linked: boolean;
-  reason: string | undefined;
-  errorCode: string | undefined;
-}
 
 interface ConnectionOptions {
   authDir?: string;
@@ -92,12 +85,9 @@ export async function connectWhatsApp({ authDir = './auth_info', qrPngPath, onSo
     }
 
     if (connection === 'close') {
-      const closeError = new Boom(lastDisconnect?.error);
-      const statusCode = closeError.output.statusCode;
-      const errorCode = typeof closeError.data?.code === 'string' ? closeError.data.code : undefined;
-      const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
-      onClose?.({ statusCode, shouldReconnect, linked: Boolean(state.creds.me), reason: lastDisconnect?.error?.message, errorCode });
-      if (shouldReconnect) {
+      const info = describeClose(lastDisconnect?.error, Boolean(state.creds.me));
+      onClose?.(info);
+      if (info.shouldReconnect) {
         connectWhatsApp({ authDir, qrPngPath, onSocket, onOpen, onQr, onClose, onReconnectFailed }).catch((err: unknown) => {
           console.error('Reconnect failed:', err instanceof Error ? err.message : err);
           onReconnectFailed?.();
