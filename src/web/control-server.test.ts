@@ -208,6 +208,19 @@ function makeRuleSuggestions({ busy = false } = {}) {
   };
 }
 
+function makeModelTests({ busy = false } = {}) {
+  let current = null;
+  return {
+    current: () => current,
+    start: () => {
+      if (busy) return { ok: false, error: 'another model test is still running' };
+      current = { running: true, results: [] };
+      return { ok: true };
+    },
+    stop: () => (current = null),
+  };
+}
+
 async function withServer(
   {
     manualOverride = makeOverride(),
@@ -217,6 +230,7 @@ async function withServer(
     auditLog = makeAuditLog(),
     feedback = makeFeedback(),
     ruleSuggestions = makeRuleSuggestions(),
+    modelTests = makeModelTests(),
     traces = { withTrace: () => new Set(), get: () => null },
     blocks = makeBlocks(),
     merging = makeMerging(),
@@ -232,7 +246,7 @@ async function withServer(
   } = {},
   run,
 ) {
-  const server = createControlServer({ manualOverride, contactDirectory, profilePhotos, monitoredContacts, auditLog, feedback, ruleSuggestions, blocks, allowedLogin: openAccess ? undefined : ALLOWED, getSelfId, getConnectionState, allowSelf, listModels, traces, merging });
+  const server = createControlServer({ manualOverride, contactDirectory, profilePhotos, monitoredContacts, auditLog, feedback, ruleSuggestions, modelTests, blocks, allowedLogin: openAccess ? undefined : ALLOWED, getSelfId, getConnectionState, allowSelf, listModels, traces, merging });
   const port = await server.listen(0);
   try {
     await run(`http://127.0.0.1:${port}`, { manualOverride, contactDirectory, profilePhotos, monitoredContacts, auditLog, feedback, blocks });
@@ -1226,6 +1240,18 @@ test('/api/rules/suggestion starts, shows and dismisses a suggestion', async () 
 test('POST /api/rules/suggestion rejects a missing scope, and a second suggestion while one is running', async () => {
   await withServer({}, async (base) => assert.equal((await ruleSuggestionRequest(base, 'POST', {})).status, 400));
   await withServer({ ruleSuggestions: makeRuleSuggestions({ busy: true }) }, async (base) => assert.equal((await ruleSuggestionRequest(base, 'POST', { scope: 'global' })).status, 409));
+});
+
+test('/api/llm/model-test starts, shows and stops a test, one at a time', async () => {
+  const request = (base, method) => fetch(`${base}/api/llm/model-test`, { method, headers: authHeaders({ 'Content-Type': 'application/json' }) });
+  const running = { messages: 10, test: { running: true, results: [] } };
+  await withServer({}, async (base) => {
+    assert.deepEqual(await (await request(base, 'GET')).json(), { messages: 10, test: null });
+    assert.deepEqual(await (await request(base, 'POST')).json(), running);
+    assert.deepEqual(await (await request(base, 'GET')).json(), running);
+    assert.deepEqual(await (await request(base, 'DELETE')).json(), { messages: 10, test: null });
+  });
+  await withServer({ modelTests: makeModelTests({ busy: true }) }, async (base) => assert.equal((await request(base, 'POST')).status, 409));
 });
 
 test('GET /api/audit-log says which entries have a trace, and /trace returns it', async () => {

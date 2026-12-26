@@ -2640,6 +2640,15 @@ The local target is a small CPU-only machine, where `llama3.2:3b` is about the l
   measured on this app's messages. General rankings are no substitute: they put it far below models such
   as Gemini Flash. The other notes describe size and price, and no free limit is quoted, since those change.
   Model families that hung or never answered when tried (GLM, Gemma 4) are in no preset.
+- **The app can measure the models itself** (`model-tests.ts`), since speed, limits and the exact version
+  behind a name depend on the person's service. It asks about ten fixed messages from the hard eval cases,
+  under a fixed policy, because an expected answer only holds for a known policy, and because nothing a
+  contact wrote should be sent for a test. Ten is a compromise: half a free plan's 20 requests a day for
+  some models, enough to spot a poor or silent model, too few to rank two good ones, which the page says.
+- **Each model is asked alone, without backups or the local fallback**, which would credit it with another's
+  answers, and `auto` is left out because its score would mix several models. Two failures in a row end a
+  model's test, so that a spent quota isn't hit eight more times. Results live in memory, as a restart
+  is often a new version anyway, and are dropped when the API address changes.
 - **A list made by hand is kept when a preset is chosen**, on that device only, so trying one loses nothing.
 - **A reply is judged on `flagged` alone.** Requiring every field of the schema would drop a
   strong model's verdict over an unused one and ask the weaker model instead. The

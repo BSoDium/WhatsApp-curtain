@@ -275,3 +275,28 @@ describe('merging contacts', () => {
     expect(backend.merge(second, first)).toMatchObject({ ok: false, status: 409 });
   });
 });
+
+describe('model test', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('tests each model but "auto", and keeps the finished ones when stopped', () => {
+    const { modelTest } = createSeededBackend(NOW);
+    expect(modelTest.start()).toBe(true);
+    expect(modelTest.start()).toBe(false);
+    vi.advanceTimersToNextTimer();
+    expect(modelTest.status().test?.results.map(({ asked }) => asked)).toEqual([1, 0, 0]);
+
+    while (modelTest.status().test?.results[1].asked === 0) vi.advanceTimersToNextTimer();
+    modelTest.stop();
+    vi.runAllTimers();
+    expect(modelTest.status().test).toMatchObject({ running: false, results: [{ asked: 10, correct: 10 }] });
+  });
+
+  it('ends with a result for every model', () => {
+    const { modelTest } = createSeededBackend(NOW);
+    modelTest.start();
+    vi.runAllTimers();
+    expect(modelTest.status().test).toMatchObject({ running: false, results: [{ asked: 10 }, { asked: 10 }, { asked: 10 }] });
+  });
+});

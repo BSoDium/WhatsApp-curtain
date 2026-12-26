@@ -110,12 +110,17 @@ export function createBackgroundLlmClient(options: Omit<ConfiguredClientOptions,
   return { chat, listModels: () => createConfiguredClient(options).listModels() };
 }
 
+/** The API on its own, without backups or the local fallback, for work that must never hold up live moderation. */
+export function createBackgroundApiClient(cancelled: AbortSignal): Pick<LlmClient, 'chat'> {
+  return createBackgroundClient((signal) => createProviderClient('openai', getNumberSetting('LLM_TIMEOUT_MS'), signal), cancelled, { gapMs: BACKGROUND_API_GAP_MS });
+}
+
 /** Like createBackgroundLlmClient, with every reply from the model that gave the first one. */
 export function createSingleModelLlmClient(timeoutMs: number, cancelled: AbortSignal): LlmClient {
   const first = createBackgroundLlmClient({ timeoutMs }, cancelled);
   const clientFor = (backend: ModelSource['backend']) =>
     backend === 'api'
-      ? createBackgroundClient((signal) => createProviderClient('openai', getNumberSetting('LLM_TIMEOUT_MS'), signal), cancelled, { gapMs: BACKGROUND_API_GAP_MS })
+      ? createBackgroundApiClient(cancelled)
       : createBackgroundClient((signal) => createProviderClient('ollama', timeoutMs, signal), cancelled);
   return { ...createSingleModelClient(first, clientFor, { cancelled }), listModels: first.listModels };
 }
