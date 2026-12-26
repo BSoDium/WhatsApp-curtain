@@ -160,12 +160,14 @@ export const ContactList = memo(function ContactList({ contacts: latestContacts,
 
   return (
     <div ref={rootRef} className="flex flex-col lg:min-h-0 lg:flex-1">
-      <div ref={stickyRef} className="relative z-20 flex-none bg-background pt-2 pb-4 max-lg:sticky max-lg:top-11 lg:pt-0 lg:pb-0">
+      <div ref={stickyRef} className="relative z-20 flex-none pt-2 pb-4 max-lg:sticky max-lg:top-[calc(2.75rem+var(--safe-top))] lg:pt-0 lg:pb-0">
+        {/* Where the page is drawn behind the status bar, both make way for the title bar's blur, which reaches down to here. */}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[max(0px,calc(100%-var(--safe-top)*100))] bg-background lg:h-full" />
         {search}
         <div
           aria-hidden="true"
           style={{ opacity: 'var(--fade, 0)' }}
-          className="pointer-events-none absolute inset-x-0 top-full h-8 bg-linear-to-b from-background to-transparent lg:mt-4"
+          className="pointer-events-none absolute inset-x-0 top-full h-[max(0px,calc(2rem-var(--safe-top)*100))] bg-linear-to-b from-background to-transparent lg:mt-4 lg:h-8"
         />
       </div>
       <div className="relative min-h-0 flex-1 lg:mt-4">

@@ -39,6 +39,7 @@ import { PHONE_TITLE_BAR_PX, PhoneTitleBar } from '@/components/PhoneTitleBar';
 import { PolicyEditor } from '@/components/PolicyEditor';
 import { SaveStatus } from '@/components/SaveStatus';
 import { SaveToast } from '@/components/SaveToast';
+import { StatusBarFade } from '@/components/StatusBarFade';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { BannerReveal } from '@/components/BannerReveal';
 import { WhatsAppOutageBanner } from '@/components/WhatsAppOutageBanner';
@@ -266,12 +267,17 @@ function App() {
   const applyFade = useCallback(
     (scroller: HTMLElement) => {
       const largeTitle = titleRef.current?.getBoundingClientRect();
-      const titleLeft = largeTitle ? largeTitle.bottom - scroller.getBoundingClientRect().top : 0;
-      titleBarRef.current?.style.setProperty('--title', String(clamp01((TITLE_FADE_RANGE_PX / 2 - titleLeft) / TITLE_FADE_RANGE_PX)));
-      if (openPanel !== null) return;
+      const titleBar = titleBarRef.current;
+      const titleLeft = largeTitle && titleBar ? largeTitle.bottom - titleBar.getBoundingClientRect().top : 0;
+      titleBar?.style.setProperty('--title', String(clamp01((TITLE_FADE_RANGE_PX / 2 - titleLeft) / TITLE_FADE_RANGE_PX)));
+      if (openPanel !== null) {
+        titleBar?.style.removeProperty('--stuck-below');
+        return;
+      }
       contactsScrollTop.current = scroller.scrollTop;
       const pastOverview = scroller.scrollTop + PHONE_TITLE_BAR_PX - (headerRef.current?.offsetHeight ?? 0) - (overviewRef.current?.offsetHeight ?? 0);
       stickyRef.current?.style.setProperty('--fade', String(clamp01(pastOverview / FADE_RANGE_PX)));
+      titleBar?.style.setProperty('--stuck-below', `${pastOverview > 0 ? (stickyRef.current?.offsetHeight ?? 0) : 0}px`);
     },
     [openPanel],
   );
@@ -397,9 +403,10 @@ function App() {
             animate={listPane}
             transition={paneTransition}
             style={{ ...(titleBar && !isDesktop && { marginTop: titleBar.height, height: `calc(100vh - ${titleBar.height}px)` }), ...(titleBarSwitching && { transition: TITLE_BAR_OFFSET_MORPH }) }}
-            className="isolate mt-(--safe-top) flex h-[calc(100vh-var(--safe-top))] w-full flex-col overflow-x-hidden overflow-y-auto scroll-pb-(--keyboard-height) pr-(--safe-right) pl-(--safe-left) [overflow-anchor:none] lg:min-w-[500px] lg:overflow-visible"
+            className="isolate flex h-screen w-full flex-col overflow-x-hidden overflow-y-auto scroll-pb-(--keyboard-height) pr-(--safe-right) pl-(--safe-left) [overflow-anchor:none] lg:mt-(--safe-top) lg:h-[calc(100vh-var(--safe-top))] lg:min-w-[500px] lg:overflow-visible"
           >
             {!isDesktop && <PhoneTitleBar ref={titleBarRef} title={heading.title} />}
+            <div aria-hidden="true" className="h-(--safe-top) flex-none lg:hidden" />
             <motion.div
               ref={headerRef}
               data-title-bar-switching={titleBarSwitching ? '' : undefined}
@@ -540,10 +547,10 @@ function App() {
           aria-hidden={!detailInteractive}
           inert={!detailInteractive}
           className={cn(
-            'fixed top-0 right-0 bottom-0 left-0 h-screen bg-background pt-(--safe-top) pr-(--safe-right) pl-(--safe-left) transition-transform duration-[250ms] ease-in-out',
+            'fixed top-0 right-0 bottom-0 left-0 h-screen bg-background pr-(--safe-right) pl-(--safe-left) transition-transform duration-[250ms] ease-in-out',
             panelOpen ? 'translate-x-0' : 'translate-x-full',
             // `lg:translate-x-0` cancels the mobile CSS translate; alongside the `x` motion value the two compose and double the slide.
-            'lg:absolute lg:left-auto lg:bottom-auto lg:translate-x-0 lg:overflow-hidden lg:border-l lg:border-transparent lg:transition-colors lg:duration-200 lg:ease-in-out',
+            'lg:absolute lg:left-auto lg:bottom-auto lg:pt-(--safe-top) lg:translate-x-0 lg:overflow-hidden lg:border-l lg:border-transparent lg:transition-colors lg:duration-200 lg:ease-in-out',
             detailInteractive && 'lg:border-border',
           )}
         >
@@ -568,6 +575,7 @@ function App() {
             onViewHistory={viewHistory}
             contactName={contactName}
           />
+          <StatusBarFade className="absolute top-0" />
           <BottomEdgeFade className="absolute" />
           {/* The pane is as tall as the screen without the browser's own bars, which can cover its end. */}
           <div className="pointer-events-none absolute inset-x-0 bottom-[calc(100vh-100dvh+max(var(--floating-bottom),var(--keyboard-height)+0.5rem))] z-20 flex justify-center px-4 lg:bottom-6">{saveToast(detailInteractive)}</div>
