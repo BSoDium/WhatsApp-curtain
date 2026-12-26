@@ -35,35 +35,39 @@ export function PolicyEditor({ isDesktop, ghosted = false, draft, onDraftChange,
     <Page label="Moderation policy" isDesktop={isDesktop}>
       {error && <ErrorBanner error={{ title: "Couldn't load the policy", description: error, retry: refresh }} />}
       <GhostSwap ghosted={ghosted} ready={!loading} ghost={<PolicyGhost />}>
-        <Textarea
-          aria-label="Moderation policy"
-          value={draft ?? text}
-          onChange={(e) => {
-            if (saveButton.state === 'error') saveButton.reset();
-            onDraftChange(e.target.value === text ? null : e.target.value);
-          }}
-          disabled={loading}
-          rows={16}
-          className="min-h-[50vh] flex-1 resize-none rounded-2xl border-transparent bg-group p-4 pr-[max(1rem,100%-96ch)] font-mono text-sm leading-relaxed dark:bg-group"
-          placeholder="Flag anything that..."
-        />
-        <div className="flex items-center justify-end gap-3">
-          {saveButton.reason ? <FieldNote tone="error">Not saved. {saveButton.reason}</FieldNote> : dirty && saveButton.state !== 'saving' && <p className="text-sm text-muted-foreground">Unsaved changes</p>}
-          <SaveButton state={saveButton.state} canSave={dirty && draft.trim().length > 0} onClick={handleSave} />
-        </div>
-        <div className="rounded-2xl bg-group p-4">
-          <SuggestRule
-            scope="global"
-            // The policy is never empty, so an empty text means it isn't loaded.
-            savedRule={text || null}
-            draft={draft}
-            disabled={loading || saveButton.state === 'saving'}
-            contactName={contactName}
-            onDraft={(rule) => {
-              saveButton.reset();
-              onDraftChange(rule === text ? null : rule);
-            }}
-          />
+        <div className="grid items-start gap-6 @5xl:grid-cols-[minmax(0,52.5rem)_minmax(22rem,1fr)]">
+          <div className="flex flex-col gap-6">
+            <Textarea
+              aria-label="Moderation policy"
+              value={draft ?? text}
+              onChange={(e) => {
+                if (saveButton.state === 'error') saveButton.reset();
+                onDraftChange(e.target.value === text ? null : e.target.value);
+              }}
+              disabled={loading}
+              rows={16}
+              className="min-h-[50vh] flex-1 resize-none @5xl:min-h-0 rounded-2xl border-transparent bg-group p-4 pr-[max(1rem,100%-96ch)] font-mono text-sm leading-relaxed dark:bg-group"
+              placeholder="Flag anything that..."
+            />
+            <div className="flex items-center justify-end gap-3">
+              {saveButton.reason ? <FieldNote tone="error">Not saved. {saveButton.reason}</FieldNote> : dirty && saveButton.state !== 'saving' && <p className="text-sm text-muted-foreground">Unsaved changes</p>}
+              <SaveButton state={saveButton.state} canSave={dirty && draft.trim().length > 0} onClick={handleSave} />
+            </div>
+          </div>
+          <div className="rounded-2xl bg-group p-4">
+            <SuggestRule
+              scope="global"
+              // The policy is never empty, so an empty text means it isn't loaded.
+              savedRule={text || null}
+              draft={draft}
+              disabled={loading || saveButton.state === 'saving'}
+              contactName={contactName}
+              onDraft={(rule) => {
+                saveButton.reset();
+                onDraftChange(rule === text ? null : rule);
+              }}
+            />
+          </div>
         </div>
       </GhostSwap>
     </Page>

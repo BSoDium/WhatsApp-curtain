@@ -2251,6 +2251,11 @@ width hook went with it.
   covered 98% of its way. Activity's tiles follow the pane themselves, and stay where
   they were on the Contacts page. Switching tabs with no contact open shows no ghosts.
 
+From 1400 px, Policy puts "Suggest a rule" beside the editor instead of under
+it. The editor stops at a readable line length, so on its own it left half of
+its box empty, and a suggested rule could not be read next to the policy it
+changes.
+
 ## Two contact columns on wide screens
 
 The page was one 960 px column however wide the window was. Stretching it would only
