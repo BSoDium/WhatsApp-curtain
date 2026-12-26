@@ -22,4 +22,6 @@ export const NoAutomaticBlock: Story = { args: { messageStrikes: 4, effect: 'non
 
 export const Blocked: Story = { args: { messageStrikes: 3, effect: 'blocked' } };
 
+export const InShadowMode: Story = { args: { messageStrikes: 1, effect: 'shadow' } };
+
 export const Unmoderated: Story = { args: { messageStrikes: 1, effect: 'unmoderated' } };

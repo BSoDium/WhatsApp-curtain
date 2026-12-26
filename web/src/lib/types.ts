@@ -22,6 +22,8 @@ export interface RosterEntry {
   id: string;
   name: string;
   escalationEnabled: boolean;
+  // For this contact alone; the SHADOW_MODE setting covers everyone.
+  shadowMode: boolean;
   context: string | null;
   // Who they are to the user, as background for the model.
   about: string | null;

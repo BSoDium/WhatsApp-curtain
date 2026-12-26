@@ -46,7 +46,7 @@ describe('strikeOutlook', () => {
   });
 
   it('promises no block when none would follow', () => {
-    for (const effect of ['none', 'unmoderated', 'blocked'] as const) expect(strikeOutlook(messages(2), calls(0), effect)).not.toContain('after');
+    for (const effect of ['none', 'unmoderated', 'shadow', 'blocked'] as const) expect(strikeOutlook(messages(2), calls(0), effect)).not.toContain('after');
   });
 });
 

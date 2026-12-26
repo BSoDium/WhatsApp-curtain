@@ -17,6 +17,7 @@ export interface ContactState {
   lastMessageAt: number | null;
   monitored: boolean;
   escalationEnabled: boolean;
+  shadowMode: boolean;
   context: string | null;
   about: string | null;
   paused: boolean;
@@ -79,6 +80,7 @@ export class DemoBackend {
         lastMessageAt: null,
         monitored: person.monitored,
         escalationEnabled: true,
+        shadowMode: false,
         context: person.context ?? null,
         about: person.about ?? null,
         paused: false,
@@ -164,7 +166,7 @@ export class DemoBackend {
       else if (entry.contactId === person.person.id && !severalLeft) entry.chatId = null;
     }
     const strikeCount = Math.min(own.strikeCount, person.strikeCount);
-    Object.assign(own, { monitored: person.monitored, escalationEnabled: person.escalationEnabled, context: person.context, about: person.about, paused: person.paused, block: person.block, blockHistory: [...person.blockHistory], strikeCount });
+    Object.assign(own, { monitored: person.monitored, escalationEnabled: person.escalationEnabled, shadowMode: person.shadowMode, context: person.context, about: person.about, paused: person.paused, block: person.block, blockHistory: [...person.blockHistory], strikeCount });
     person.strikeCount -= strikeCount;
     this.announceNumbers();
     return { ok: true, body: { numbers: this.numbersOf(person.person.id) } };
@@ -249,6 +251,7 @@ export class DemoBackend {
       id: state.person.id,
       name: state.person.name,
       escalationEnabled: state.escalationEnabled,
+      shadowMode: state.shadowMode,
       context: state.context,
       about: state.about,
       paused: state.paused,
@@ -508,6 +511,18 @@ export class DemoBackend {
     state.escalationEnabled = enabled;
     this.emit('roster');
     return { ok: true, body: { escalationEnabled: enabled } };
+  }
+
+  setShadowMode(contactId: string, enabled: boolean): CommandResult {
+    const state = this.contact(contactId);
+    if (!state?.monitored) return { ok: false, status: 404, error: 'not monitored' };
+    state.shadowMode = enabled;
+    this.emit('roster');
+    return { ok: true, body: { shadowMode: enabled } };
+  }
+
+  isInShadowMode(state: ContactState): boolean {
+    return this.settingBool('SHADOW_MODE') || state.shadowMode;
   }
 
   setContext(contactId: string, context: string): CommandResult {

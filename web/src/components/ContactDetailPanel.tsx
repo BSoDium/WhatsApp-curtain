@@ -32,11 +32,14 @@ interface ContactDetailPanelProps {
   contacts: Contact[];
   entry: RosterEntry | undefined;
   strikeLimits: StrikeLimits;
+  // The global setting, which wins over the contact's own switch.
+  shadowModeForEveryone: boolean;
   onClose: () => void;
   onToggleMonitor: (contactId: string, monitored: boolean) => Promise<void>;
   onRunCommand: (contactId: string, action: OverrideCommand) => Promise<string | undefined>;
   onBlock: (contactId: string, unblockAt: number | null) => Promise<void>;
   onSetEscalation: (contactId: string, enabled: boolean) => Promise<void>;
+  onSetShadowMode: (contactId: string, enabled: boolean) => Promise<void>;
   onSetContext: (contactId: string, context: string) => Promise<SaveResult<void>>;
   onSetAbout: (contactId: string, about: string) => Promise<SaveResult<void>>;
   onSetCallNuisanceThreshold: (contactId: string, threshold: number | null) => Promise<boolean>;
@@ -211,15 +214,16 @@ function BlockBackoffMaxField({ contactId, maxDurationOverrideMs, effectiveMaxDu
   );
 }
 
-function strikeEffectOn(entry: RosterEntry | undefined, block: BlockState | null): StrikeEffect {
+function strikeEffectOn(entry: RosterEntry | undefined, block: BlockState | null, shadowModeForEveryone: boolean): StrikeEffect {
   if (block) return 'blocked';
   if (!entry) return 'unmoderated';
+  if (shadowModeForEveryone || entry.shadowMode) return 'shadow';
   return entry.escalationEnabled ? 'blocks' : 'none';
 }
 
 // Mounted with `key={contact.id}` so `message` resets on a new selection.
 export const ContactDetailPanel = forwardRef<ContactDetailPanelHandle, ContactDetailPanelProps>(function ContactDetailPanel(
-  { contact, contacts, entry, strikeLimits, onClose, onToggleMonitor, onRunCommand, onBlock, onSetEscalation, onSetContext, onSetAbout, onSetCallNuisanceThreshold, onSetBlockBackoffMax, onMerge, onSeparate, onViewHistory, contactName },
+  { contact, contacts, entry, strikeLimits, shadowModeForEveryone, onClose, onToggleMonitor, onRunCommand, onBlock, onSetEscalation, onSetShadowMode, onSetContext, onSetAbout, onSetCallNuisanceThreshold, onSetBlockBackoffMax, onMerge, onSeparate, onViewHistory, contactName },
   ref,
 ) {
   const [message, setMessage] = useState('');
@@ -244,7 +248,7 @@ export const ContactDetailPanel = forwardRef<ContactDetailPanelHandle, ContactDe
   const { strikeCount, block } = moderationState(contact, entry);
   const callStrikeCount = entry?.callNuisance.strikeCount ?? 0;
   const unansweredCount = entry?.callNuisance.unansweredCount ?? 0;
-  const strikeEffect = strikeEffectOn(entry, block);
+  const strikeEffect = strikeEffectOn(entry, block, shadowModeForEveryone);
   const hasStrikes = strikeCount > 0 || callStrikeCount > 0 || unansweredCount > 0;
   // Only blocks turning it ON: an already-monitored self (TEST_ALLOW_SELF turned back off) must stay switch-off-able.
   const selfBlocked = contact.isSelf && !contact.allowSelf && !monitored;
@@ -301,6 +305,20 @@ export const ContactDetailPanel = forwardRef<ContactDetailPanelHandle, ContactDe
             />
             {entry && (
               <>
+                <Separator />
+                <SettingRow
+                  title="Shadow mode"
+                  description="Try out your rules on them first: messages are checked and logged, but nothing is removed, and they are not warned or blocked."
+                  control={
+                    <GlassSwitch
+                      label="Shadow mode"
+                      checked={entry.shadowMode}
+                      disabled={pending.has('shadow-mode')}
+                      onCheckedChange={(checked) => withPending('shadow-mode', () => onSetShadowMode(contact.id, checked))}
+                    />
+                  }
+                  note={shadowModeForEveryone ? <FieldNote tone="caution">On for everyone in Settings, so it applies to them either way.</FieldNote> : undefined}
+                />
                 <Separator />
                 <SettingRow
                   title="Block automatically"

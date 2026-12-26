@@ -105,6 +105,7 @@ function App() {
     runCommand,
     blockContact,
     setEscalation,
+    setShadowMode,
     setContext,
     setAbout,
     setCallNuisanceThreshold,
@@ -554,11 +555,13 @@ function App() {
             contacts={contacts}
             entry={displayedEntry}
             strikeLimits={strikeLimits}
+            shadowModeForEveryone={shadowMode}
             onClose={() => requestSelectContact(null)}
             onToggleMonitor={setMonitored}
             onRunCommand={runCommand}
             onBlock={blockContact}
             onSetEscalation={setEscalation}
+            onSetShadowMode={setShadowMode}
             onSetContext={setContext}
             onSetAbout={setAbout}
             onSetCallNuisanceThreshold={setCallNuisanceThreshold}
