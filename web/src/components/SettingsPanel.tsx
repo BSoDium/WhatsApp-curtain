@@ -189,7 +189,7 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
       aria-label={setting.label}
       aria-invalid={invalid || undefined}
       aria-describedby={noteId}
-      className={setting.type === 'string' ? 'w-48 bg-background sm:w-56' : 'w-18 bg-background tabular-nums'}
+      className={setting.type === 'string' ? 'w-full bg-background sm:w-56' : 'w-18 bg-background tabular-nums'}
       onChange={(e) => {
         setDraft(e.target.value);
         onValidationChange(undefined);
@@ -206,7 +206,7 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
   if (!setting.secret || setting.value === '') return input;
 
   return (
-    <div className="relative">
+    <div className="relative max-sm:w-full">
       {input}
       <Button
         type="button"
@@ -261,12 +261,14 @@ function SettingItem({ setting, pending, modelLists, firstBlock, onSave }: Setti
     />
   );
   const fullWidth = setting.options !== undefined;
+  const isTextField = setting.type === 'string' && !fullWidth && !(MODEL_SETTINGS[setting.key] && (modelLists.ollama.models || modelLists.ollama.loading));
 
   return (
     <SettingRow
       title={setting.label}
       description={setting.description}
       control={fullWidth ? undefined : field}
+      stacked={isTextField}
       note={renderNote()}
     >
       {fullWidth && field}

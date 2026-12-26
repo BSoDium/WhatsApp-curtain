@@ -34,7 +34,7 @@ export function ModelSelect({ label, value, models, inheritsClassifier, disabled
       options={options}
       disabled={disabled}
       describedBy={describedBy}
-      className="max-w-48 sm:max-w-56"
+      className="max-w-[40vw] sm:max-w-56"
       onValueChange={(next) => onChange(next === INHERIT ? '' : next)}
     />
   );

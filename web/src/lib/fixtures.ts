@@ -43,7 +43,7 @@ export const FIXTURE_ROSTER: RosterEntry[] = [
 
 export const FIXTURE_SETTINGS: Setting[] = [
   { key: 'SHADOW_MODE', section: 'general', label: 'Shadow mode', description: 'Log what would happen without deleting or blocking anything.', type: 'bool', value: '1', default: '1' },
-  { key: 'LLM_PROVIDER', section: 'classifier', label: 'Where messages are checked', description: 'On this machine, messages stay with you. An online service can use a far stronger model, but receives every checked message and the recent conversation, so only pick one you trust with these chats.', type: 'string', value: 'ollama', default: 'ollama', options: ['ollama', 'openai'] },
+  { key: 'LLM_PROVIDER', section: 'classifier', label: 'Where messages are checked', description: 'On this machine, messages stay with you. An online service can use a far stronger model, but sees these chats, so pick one you trust.', type: 'string', value: 'ollama', default: 'ollama', options: ['ollama', 'openai'] },
   { key: 'LLM_BASE_URL', section: 'classifier', label: 'API address', description: 'The address your service gives for OpenAI-compatible apps, often ending in /v1. Moving to another server clears the saved key.', type: 'string', value: '', default: '' },
   { key: 'LLM_API_KEY', section: 'classifier', label: 'API key', description: 'Never shown again once saved. Leave blank if the service needs none.', type: 'string', value: '', default: '', secret: true },
   { key: 'LLM_MODEL', section: 'classifier', label: 'Models', description: 'Each message goes to the first model. If it gives no answer, the next one is asked. Free plans limit each model per day, so three or four is a good number.', type: 'string', value: '', default: '' },
