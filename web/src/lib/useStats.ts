@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from './api';
 import { subscribeControlEvents } from './controlEvents';
+import { errorMessage } from './errorMessage';
 import type { Stats } from './types';
 
 // Block/unblock paths emit 'roster' rather than a block-specific topic, so these two
 // cover every /api/stats field; 'contacts', 'settings' and 'policy' never change them.
 const STATS_TOPICS = new Set(['roster', 'audit-log']);
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 // Held by the app and shared by the pages that show it, so that switching between them doesn't load the same numbers again.
 export function useStats() {

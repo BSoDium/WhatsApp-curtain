@@ -34,7 +34,7 @@ export const LongFailure: Story = {
     state: {
       phase: 'idle',
       pending: 0,
-      failures: [{ ...FAILURE, message: "Couldn't save the unanswered call threshold for Alexandrine Beaumont-Delacroix", reason: 'Request failed (500)' }],
+      failures: [{ ...FAILURE, message: "Couldn't save the unanswered call threshold for Alexandrine Beaumont-Delacroix", reason: 'Something went wrong on the server. Try again in a moment.' }],
     },
   },
 };

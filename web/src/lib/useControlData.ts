@@ -3,16 +3,13 @@ import { apiFetch } from './api';
 import { subscribeControlEvents } from './controlEvents';
 import { numberLabel } from './contact';
 import { blockCapSaveKey, callThresholdSaveKey } from './contactSaveKeys';
+import { errorMessage } from './errorMessage';
 import { reuseUnchanged } from './reuseUnchanged';
 import { trackSave, type SaveResult } from './saveFeedback';
 import type { Contact, ControlError, OverrideCommand, RosterEntry } from './types';
 
 // Fallback for what the SSE stream misses, so it can be far slower than a real poll.
 const FALLBACK_POLL_MS = 30_000;
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 const COMMAND_VERBS: Record<OverrideCommand, string> = {
   pause: 'pause',

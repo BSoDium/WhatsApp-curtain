@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from './api';
 import { subscribeControlEvents } from './controlEvents';
+import { errorMessage } from './errorMessage';
 import { mergeLatestEntries } from './mergeLatestEntries';
 import type { AuditLogEntry, AuditLogPage, Feedback, FeedbackKind } from './types';
 
 const SEARCH_DEBOUNCE_MS = 300;
 // A restored message can change the rows around it: its warning, and the others that warning covered.
 const INCIDENT_SPAN = 25;
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
   const search = new URLSearchParams();

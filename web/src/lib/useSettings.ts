@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from './api';
 import { subscribeControlEvents } from './controlEvents';
+import { errorMessage } from './errorMessage';
 import { trackSave, type SaveResult } from './saveFeedback';
 import type { Setting } from './types';
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 // Fetches on mount and stays live via SSE, so an edit from another browser tab shows up without reopening the page.
 export function usePolicy() {

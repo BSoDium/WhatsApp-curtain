@@ -108,7 +108,7 @@ test('a suggestion that could not be discarded says so and cannot overwrite the 
   failing = 'DELETE';
   await press('Use as draft');
 
-  expect(alertText()).toContain('Not discarded. the server said no');
+  expect(alertText()).toContain('Not discarded. The server said no.');
   expect(button('Use as draft').disabled).toBe(true);
   await press('Restore my edits');
   expect(editor()).toBe(MINE);
