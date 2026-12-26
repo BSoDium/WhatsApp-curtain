@@ -2275,6 +2275,10 @@ width hook went with it.
   without text that do follow the pane. They give way after 400 ms, when the pane has
   covered 98% of its way. Activity's tiles follow the pane themselves, and stay where
   they were on the Contacts page. Switching tabs with no contact open shows no ghosts.
+- Contacts fades in like the other pages. They do it by mounting (Policy now too); this one was only
+  hidden, so it used to appear at once, which stood out most beside a contact sliding
+  back in. `usePageArrival` tells it that it is being returned to. Its tiles don't fade
+  when coming from Activity, which shows the same ones.
 
 From 1400 px, Policy puts "Suggest a rule" beside the editor instead of under
 it. The editor stops at a readable line length, so on its own it left half of
