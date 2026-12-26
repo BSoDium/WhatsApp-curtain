@@ -14,6 +14,7 @@ import { browsingListPane, detailPaneTarget, isWideViewport, listPaneTarget, PAN
 import { useAppUpdate } from '@/lib/useAppUpdate';
 import { useAnimatePanes } from '@/lib/useAnimatePanes';
 import { useJustChanged } from '@/lib/useJustChanged';
+import { usePageArrival } from '@/lib/usePageArrival';
 import { EMPHASIZED_DECELERATE_EASE, PANE_MOVE_S, TITLE_BAR_MORPH } from '@/lib/paneMotion';
 import { titleBarRowInsets, titleBarRowTop, type TitleBarArea } from '@/lib/titleBar';
 import { useMeta } from '@/lib/useMeta';
@@ -68,6 +69,8 @@ const GHOSTS_MS = 400;
 const ROW_MORPH = cn(TITLE_BAR_MORPH, 'in-data-title-bar-switching:transition-[margin-bottom]');
 const TITLE_BAR_OFFSET_MORPH = `margin-top ${PANE_MOVE_S}s cubic-bezier(${EMPHASIZED_DECELERATE_EASE.join()}), padding-top ${PANE_MOVE_S}s cubic-bezier(${EMPHASIZED_DECELERATE_EASE.join()})`;
 const INSTANT_TRANSITION = { duration: 0 };
+// How the contents of every page come in.
+const PAGE_FADE_IN = 'animate-in duration-200 fade-in-0';
 
 type PageName = PanelName | 'contacts';
 
@@ -235,6 +238,13 @@ function App() {
   // Set in the render that opens a page over a contact, and until the pane is out of the way.
   const paneClosing = isDesktop && paneBesidePage && !panelOpen;
   const ghosted = useJustChanged(panelOpen, GHOSTS_MS) && paneClosing;
+
+  // The other pages fade in as they mount. This one was only hidden, so it has to be told.
+  const arrival = usePageArrival(openPanel, isDesktop && panelOpen);
+  const backOnContacts = openPanel === null && arrival.from !== undefined;
+  // Activity has the same tiles in the same place.
+  const tilesReturn = backOnContacts && arrival.from !== 'activity';
+  const headingFadesIn = openPanel === null ? backOnContacts && arrival.withContact : paneClosing;
 
   const listPaneRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -433,7 +443,7 @@ function App() {
                   ref={titleRef}
                   className={cn(
                     'col-start-1 row-start-1 min-w-0 truncate text-[2.125rem] leading-tight font-bold tracking-tight lg:col-span-2 lg:row-start-2 lg:mb-1 lg:text-2xl lg:font-semibold lg:tracking-normal',
-                    paneClosing && openPanel !== null && 'animate-in duration-200 fade-in-0',
+                    headingFadesIn && PAGE_FADE_IN,
                   )}
                 >
                   {heading.title}
@@ -442,6 +452,7 @@ function App() {
                   className={cn(
                     'col-span-2 col-start-1 row-start-2 text-[0.9375rem] leading-snug text-muted-foreground lg:row-start-3 lg:text-base lg:leading-relaxed',
                     isWide && openPanel === null && 'max-w-[35.5rem]',
+                    openPanel === null && headingFadesIn && PAGE_FADE_IN,
                     openPanel !== null && 'lg:w-[calc(var(--page-width)-4rem)] transition-opacity duration-250',
                     // Too long for the narrow page, and with the ghosts it would be the only text there.
                     openPanel !== null && ghosted && 'opacity-0 duration-0',
@@ -460,7 +471,7 @@ function App() {
                   </motion.div>
                 )}
                 {/* Takes what the description leaves, up to the width of the tab bar above it. */}
-                {isWide && <div ref={setSearchSlot} hidden={openPanel !== null} className="absolute right-0 bottom-0 w-[clamp(15rem,100cqw-36rem,28rem)]" />}
+                {isWide && <div ref={setSearchSlot} hidden={openPanel !== null} className={cn('absolute right-0 bottom-0 w-[clamp(15rem,100cqw-36rem,28rem)]', backOnContacts && PAGE_FADE_IN)} />}
               </div>
               {/* Remounted by each page, so a banner that doesn't belong on it is simply not there, rather than folding away after the page has changed. */}
               <AnimatePresence key={openPanel ?? 'contacts'} initial={false}>
@@ -492,26 +503,28 @@ function App() {
                 inert={openPanel !== null}
                 className={cn('px-4 lg:absolute lg:inset-0 lg:flex lg:flex-col lg:px-8', openPanel && 'max-lg:hidden lg:opacity-0', openPanel && paneClosing && 'transition-opacity duration-150')}
               >
-                <div ref={overviewRef} className="flex-none pb-4">
+                <div ref={overviewRef} className={cn('flex-none pb-4', tilesReturn && PAGE_FADE_IN)}>
                   <OverviewStats stats={stats} error={statsError} onRetry={refreshStats} />
                 </div>
-                <ContactList
-                  contacts={contacts}
-                  roster={roster}
-                  strikeLimits={strikeLimits}
-                  selectedId={selectedId}
-                  onSelect={selectContact}
-                  onToggle={setMonitored}
-                  onViewHistory={viewHistory}
-                  onBlock={blockContact}
-                  onUnblock={unblockContact}
-                  initialLoadComplete={initialLoadComplete}
-                  scrollerRef={listPaneRef}
-                  stickyRef={stickyRef}
-                  isDesktop={isDesktop}
-                  columns={isWide}
-                  searchSlot={searchSlot}
-                />
+                <div className={cn('flex flex-col lg:min-h-0 lg:flex-1', backOnContacts && PAGE_FADE_IN)}>
+                  <ContactList
+                    contacts={contacts}
+                    roster={roster}
+                    strikeLimits={strikeLimits}
+                    selectedId={selectedId}
+                    onSelect={selectContact}
+                    onToggle={setMonitored}
+                    onViewHistory={viewHistory}
+                    onBlock={blockContact}
+                    onUnblock={unblockContact}
+                    initialLoadComplete={initialLoadComplete}
+                    scrollerRef={listPaneRef}
+                    stickyRef={stickyRef}
+                    isDesktop={isDesktop}
+                    columns={isWide}
+                    searchSlot={searchSlot}
+                  />
+                </div>
               </div>
               {openPanel === 'settings' && <SettingsPanel isDesktop={isDesktop} ghosted={ghosted} />}
               {openPanel === 'policy' && <PolicyEditor isDesktop={isDesktop} ghosted={ghosted} draft={policyDraft} onDraftChange={setPolicyDraft} contactName={contactName} />}
