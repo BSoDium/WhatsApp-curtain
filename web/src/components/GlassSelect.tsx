@@ -5,7 +5,6 @@ import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectLabel, Se
 import { ChoiceCapsule } from '@/components/ChoiceCapsule';
 import { GlassPill } from '@/components/GlassPill';
 import { CHOICE_CAPSULE } from '@/lib/choiceCapsule';
-import { haptic } from '@/lib/haptics';
 import { watchGlassAnimation } from '@/lib/solidGlass';
 import { cn } from '@/lib/utils';
 
@@ -73,14 +72,11 @@ export function GlassSelect({ label, value, options, disabled, describedBy, alig
       value={value}
       disabled={disabled}
       onOpenChange={(next: boolean) => {
-        if (next) haptic('tap');
         watchGlassAnimation();
         setOpen(next);
       }}
       onValueChange={(next: string | null) => {
-        if (next === null || next === value) return;
-        haptic('tap');
-        onValueChange(next);
+        if (next !== null && next !== value) onValueChange(next);
       }}
     >
       <SelectLabel className="sr-only">{label}</SelectLabel>

@@ -2151,7 +2151,7 @@ and "Not blocked" on every line hid the few contacts that needed a look.
 stay pinned and collapse, which took a third of the screen and a scroll-driven
 `--collapse` mechanism.
 
-**Rows use `ModerationSwitch`, not `GlassSwitch`.** A glass switch keeps its own canvas
+**Rows use `ModerationSwitch`, not the kit's switch.** The kit's keeps its own canvas
 and sets `touch-action: none`, so one per contact would cost a canvas each and stop the
 list from scrolling when a touch lands on a switch. The rows were plain CSS for that
 reason, but then they neither turned to glass nor could be dragged, unlike the switches in
@@ -2417,9 +2417,12 @@ keeps its own title bar.
 
 ## Vibrations on phones
 
-- **One helper, two pulses** (`haptics.ts`): a tap for choosing or opening something, a
-  slightly longer one for a switch. Only glass controls and switches use it. On every
-  button it would become noise.
+- **Switches and the profile bubble only** (`haptics.ts`). Ticks on tabs, selects and
+  main buttons came first, and were too much: they worked against the smoothness of the
+  glass.
+- **A switch ticks when its thumb reaches the other end**, not on the tap. Dragged slowly,
+  it says nothing until it gets there, and nothing if it turns back. The kit's own switch
+  doesn't report where its thumb is, so every switch is now `ModerationSwitch`.
 - **Android only.** Safari has never had the Vibration API, and iOS 26.5 closed the
   trick of clicking a hidden switch from code. What still works there lays an invisible
   switch over each control, which would take the drags and presses of the glass.

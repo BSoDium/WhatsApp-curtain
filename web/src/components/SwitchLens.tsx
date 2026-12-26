@@ -1,7 +1,9 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { drawTrack, scaleOptics } from '@/components/liquid-glass/controls/glass/draw';
 import { PRESS, pressedLens, sliderOptics, stepSpring, type Spring } from '@/components/liquid-glass/controls/glass/physics';
 import { useGlassCanvas } from '@/components/liquid-glass/controls/glass/useGlassCanvas';
+import { hapticTick } from '@/lib/haptics';
+import { watchArrivals } from '@/lib/switchArrival';
 import { KNOB, KNOB_INSET, KNOB_TRAVEL, PX_PER_UNIT, SWITCH_ON_COLOR, TRACK } from '@/lib/switchShape';
 
 export interface SwitchLensInput {
@@ -45,6 +47,7 @@ export function SwitchLens({ input, startOn, onDrawn, onSettled }: SwitchLensPro
   const position = useRef<Spring>({ x: startOn ? 1 : 0, v: 0 });
   const press = useRef<Spring>({ x: 0, v: 0 });
   const drawn = useRef(false);
+  const [arrive] = useState(() => watchArrivals(startOn));
 
   const { canvasRef } = useGlassCanvas({
     width: WIDTH_PX,
@@ -65,6 +68,7 @@ export function SwitchLens({ input, startOn, onDrawn, onSettled }: SwitchLensPro
         const swelling = stepSpring(press.current, pressed || travelling ? 1 : 0, PRESS.omega, PRESS.zeta, dt);
         moving = sliding || swelling;
       }
+      if (arrive(position.current.x)) hapticTick();
       if (!moving && !pressed && dragPosition === null && drawn.current) onSettled();
       // Frames stop once this returns false. One more has to follow the first, to notice that it settled, and under reduced motion a held press has no movement to report.
       return moving || !drawn.current || (reducedMotion && pressed);
