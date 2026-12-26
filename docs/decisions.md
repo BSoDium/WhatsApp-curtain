@@ -2475,7 +2475,7 @@ The glyph fills 71% of the icons, as in WhatsApp's own, except on Android, where
 stays at 50% and centred so that the bubble and its tail sit well inside a round icon.
 
 Chrome uses the maskable icon for both the Mac Dock and Android, and a manifest can't
-tell them apart. `applyMacManifest` therefore points the page at
+tell them apart. `applyPlatformManifest` therefore points the page at
 `manifest-mac.webmanifest` on a Mac. The two files must stay identical apart from that
 icon, which a test checks. Android keeps the address its installed apps already use.
 
