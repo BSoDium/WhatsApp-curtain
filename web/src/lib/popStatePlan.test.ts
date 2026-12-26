@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { planPopState } from './popStatePlan';
 import type { UrlState } from './urlState';
 
-const LIST: UrlState = { contactId: null, openPanel: null, activityContactId: null };
-const ALICE: UrlState = { contactId: 'alice', openPanel: null, activityContactId: null };
-const BOB_ACTIVITY: UrlState = { contactId: 'bob', openPanel: 'activity', activityContactId: 'bob' };
+const LIST: UrlState = { contactId: null, openPanel: null, activityContactId: null, recapWeek: null };
+const ALICE: UrlState = { contactId: 'alice', openPanel: null, activityContactId: null, recapWeek: null };
+const BOB_ACTIVITY: UrlState = { contactId: 'bob', openPanel: 'activity', activityContactId: 'bob', recapWeek: null };
 
 describe('planPopState', () => {
   it('ignores landing on the state already shown', () => {

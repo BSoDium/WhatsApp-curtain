@@ -1,9 +1,9 @@
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { StatTileDef } from '@/lib/statTiles';
+import type { TileLook } from '@/lib/statTiles';
 
 interface StatTileProps {
-  def: StatTileDef;
+  def: TileLook & { key: string };
   // Null while loading.
   value: number | null;
   // Also on another page: `useTileGlide` finds it there by this.
@@ -11,7 +11,7 @@ interface StatTileProps {
 }
 
 const NEUTRAL_BADGE = 'bg-neutral-400 dark:bg-neutral-500';
-const BADGE_TONES: Record<NonNullable<StatTileDef['tone']>, string> = {
+const BADGE_TONES: Record<NonNullable<TileLook['tone']>, string> = {
   highlight: 'bg-active',
   warning: 'bg-orange-500',
   destructive: 'bg-red-500',

@@ -53,6 +53,16 @@ after(() => {
   for (const ext of ['', '-wal', '-shm']) rmSync(`${process.env.DB_PATH}${ext}`, { force: true });
 });
 
+test('a weekly recap names its week and never replaces an undelivered outage alert', async () => {
+  const { curve, auth, subscription } = makeDevice('recap');
+  await withPushService(() => 201, async (request, received) => {
+    await sendWebPush(subscription, { ...NOTICE, urgent: false, recapWeek: '2026-12-14' }, request);
+    const [{ headers, body }] = received;
+    assert.equal(headers.topic, 'weekly-recap');
+    assert.equal(JSON.parse(ece.decrypt(body, { version: 'aes128gcm', privateKey: curve, authSecret: auth }).toString()).recapWeek, '2026-12-14');
+  });
+});
+
 test('sends an encrypted, signed notice that only the device can read', async () => {
   const { curve, auth, subscription } = makeDevice('phone');
   await withPushService(() => 201, async (request, received) => {

@@ -1,12 +1,15 @@
+import { recapMessage } from '../lib/recapMessage';
+
 const FALLBACK_TITLE = 'Curtain';
 const FALLBACK_BODY = 'Open the app to see if WhatsApp is still being moderated.';
 const ICON = '/icons/icon-192.png';
 const BADGE = '/icons/badge-96.png';
 // Shared by an outage and its recovery, so the second replaces the first.
-const TAG = 'whatsapp-outage';
+const OUTAGE_TAG = 'whatsapp-outage';
+const RECAP_TAG = 'weekly-recap';
 
 // TypeScript's DOM types leave `renotify` out, since not every browser has it.
-type OutageNotificationOptions = NotificationOptions & { renotify: boolean };
+type PushNotificationOptions = NotificationOptions & { renotify: boolean };
 
 function parse(payload: string | undefined): Record<string, unknown> {
   try {
@@ -19,12 +22,19 @@ function parse(payload: string | undefined): Record<string, unknown> {
 }
 
 /** Always gives something to show: browsers withdraw the permission of an app that receives a push and stays silent. */
-export function outageNotification(payload: string | undefined): { title: string; options: OutageNotificationOptions } {
-  const { title, body, urgent } = parse(payload);
+export function pushNotification(payload: string | undefined): { title: string; options: PushNotificationOptions } {
+  const { title, body, urgent, recapWeek } = parse(payload);
   const readable = typeof title === 'string' && title !== '';
   const text = typeof body === 'string' ? body : undefined;
   return {
     title: readable ? title : FALLBACK_TITLE,
-    options: { body: readable ? text : (text ?? FALLBACK_BODY), icon: ICON, badge: BADGE, tag: TAG, renotify: true, requireInteraction: urgent === true },
+    options: {
+      body: readable ? text : (text ?? FALLBACK_BODY),
+      icon: ICON,
+      badge: BADGE,
+      renotify: true,
+      requireInteraction: urgent === true,
+      ...(typeof recapWeek === 'string' ? { tag: RECAP_TAG, data: recapMessage(recapWeek) } : { tag: OUTAGE_TAG }),
+    },
   };
 }

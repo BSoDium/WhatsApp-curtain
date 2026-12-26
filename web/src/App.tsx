@@ -17,6 +17,7 @@ import { useJustChanged } from '@/lib/useJustChanged';
 import { usePageArrival } from '@/lib/usePageArrival';
 import { EMPHASIZED_DECELERATE_EASE, PANE_MOVE_S, TITLE_BAR_MORPH } from '@/lib/paneMotion';
 import { titleBarRowInsets, titleBarRowTop, type TitleBarArea } from '@/lib/titleBar';
+import { useRecapNotification } from '@/lib/useRecapNotification';
 import { useMeta } from '@/lib/useMeta';
 import { useShadowMode } from '@/lib/useShadowMode';
 import { warmGlassControls } from '@/lib/warmGlassControls';
@@ -38,6 +39,7 @@ import { DiagnosticsPopover } from '@/components/DiagnosticsPopover';
 import { SignedInUserSkeleton } from '@/components/SignedInUser';
 import { PanelToolbar } from '@/components/PanelToolbar';
 import { PHONE_TITLE_BAR_PX, PhoneTitleBar } from '@/components/PhoneTitleBar';
+import { RecapPanel } from '@/components/RecapPanel';
 import { PolicyEditor } from '@/components/PolicyEditor';
 import { SaveStatus } from '@/components/SaveStatus';
 import { SaveToast } from '@/components/SaveToast';
@@ -79,6 +81,7 @@ const PAGE_HEADINGS: Record<PageName, { title: string; description: string }> = 
   settings: { title: 'Settings', description: 'Changes are saved automatically.' },
   policy: { title: 'Moderation policy', description: "The rules every message is judged against. Exceptions for one person go on that contact's page." },
   activity: { title: 'Moderation activity', description: 'Every message this app has classified, warned about or deleted.' },
+  recap: { title: 'Weekly recap', description: 'What was hidden in one week, why, and who sent it.' },
 };
 // One word and one line each: a large title that wraps, or a page that starts lower than the last one, is what makes a phone header look unplanned.
 const PHONE_HEADINGS: typeof PAGE_HEADINGS = {
@@ -86,6 +89,7 @@ const PHONE_HEADINGS: typeof PAGE_HEADINGS = {
   settings: { title: 'Settings', description: 'Changes are saved automatically.' },
   policy: { title: 'Policy', description: 'The rules every message is judged by.' },
   activity: { title: 'Activity', description: 'Every message the app has checked.' },
+  recap: { title: 'Weekly recap', description: 'What was hidden, and who sent it.' },
 };
 
 const NO_INSETS = { left: 0, right: 0 };
@@ -133,6 +137,7 @@ function App() {
   const { stats, error: statsError, refresh: refreshStats } = useStats();
   const [openPanel, setOpenPanelState] = useState<PanelName | null>(initialUrlState.openPanel);
   const [activityContactId, setActivityContactId] = useState<string | null>(initialUrlState.activityContactId);
+  const [recapWeek, setRecapWeek] = useState<string | null>(initialUrlState.recapWeek);
   // Bumped on every request for the Activity page, so it remounts with that request's contact filter.
   const [activitySeq, setActivitySeq] = useState(0);
   const [policyDraft, setPolicyDraft] = useState<string | null>(null);
@@ -176,7 +181,7 @@ function App() {
 
   // Closing steps back in history when that is where the user came from, so the in-page arrow and the browser's back button behave the same.
   function navigateToContact(nextId: string | null) {
-    const closingToPrevious = nextId === null && popUrlStateIfPrevious(toUrlState(null, openPanel, activityContactId));
+    const closingToPrevious = nextId === null && popUrlStateIfPrevious({ ...currentUrl, contactId: null });
     if (!closingToPrevious) setSelectedId(nextId);
   }
 
@@ -305,7 +310,8 @@ function App() {
     if (isDesktop) stickyRef.current?.style.removeProperty('--fade');
   }, [isDesktop]);
 
-  function showPanel(panel: PanelName, contactId: string | null = null) {
+  function showPanel(panel: PanelName, contactId: string | null = null, week: string | null = null) {
+    if (panel === 'recap') setRecapWeek(week);
     if (panel === 'activity') {
       setActivitySeq((prev) => prev + 1);
       setActivityContactId(contactId);
@@ -313,22 +319,30 @@ function App() {
     setOpenPanel(panel);
   }
 
+  useRecapNotification((week) => showPanel('recap', null, week));
+
+  // Every week as a back stop would make the way back to Activity as long as the look around.
+  function stepToWeek(week: string) {
+    replaceNextUrlWrite.current = true;
+    setRecapWeek(week);
+  }
+
   function closePanel() {
-    if (!popUrlStateIfPrevious(toUrlState(selectedId, null, null))) setOpenPanel(null);
+    if (!popUrlStateIfPrevious(toUrlState({ ...currentUrl, openPanel: null }))) setOpenPanel(null);
   }
 
   // One identity each, so the memoized list sits out the renders a page switch causes.
   const selectContact = useStableCallback(requestSelectContact);
   const viewHistory = useStableCallback((contactId: string) => showPanel('activity', contactId));
 
-  const currentUrl = toUrlState(selectedId, openPanel, activityContactId);
+  const currentUrl = toUrlState({ contactId: selectedId, openPanel, activityContactId, recapWeek });
 
   function applyUrlState(target: UrlState) {
     setSelectedId(target.contactId);
     if (target.openPanel === null) {
       setOpenPanel(null);
     } else if (!sameUrlState(target, { ...currentUrl, contactId: target.contactId })) {
-      showPanel(target.openPanel, target.activityContactId);
+      showPanel(target.openPanel, target.activityContactId, target.recapWeek);
     }
   }
 
@@ -338,9 +352,9 @@ function App() {
     const replace = urlWriteCount.current === 0 || replaceNextUrlWrite.current;
     urlWriteCount.current += 1;
     replaceNextUrlWrite.current = false;
-    writeUrlState(toUrlState(selectedId, openPanel, activityContactId), replace ? 'replace' : 'push');
+    writeUrlState(toUrlState({ contactId: selectedId, openPanel, activityContactId, recapWeek }), replace ? 'replace' : 'push');
     lastHistoryIndex.current = historyIndex();
-  }, [selectedId, openPanel, activityContactId]);
+  }, [selectedId, openPanel, activityContactId, recapWeek]);
 
   // The browser's back/forward buttons: re-derive state from the URL the entry carries. An Effect Event, so it always sees the latest state without re-subscribing every render.
   const handlePopState = useEffectEvent(() => {
@@ -522,7 +536,10 @@ function App() {
               </div>
               {openPanel === 'settings' && <SettingsPanel isDesktop={isDesktop} ghosted={ghosted} />}
               {openPanel === 'policy' && <PolicyEditor isDesktop={isDesktop} ghosted={ghosted} draft={policyDraft} onDraftChange={setPolicyDraft} contactName={contactName} />}
-              {openPanel === 'activity' && <ActivityPanel key={activitySeq} isDesktop={isDesktop} ghosted={ghosted} initialContactId={activityContactId} contacts={contacts} stats={stats} statsError={statsError} onRefreshStats={refreshStats} />}
+              {openPanel === 'activity' && <ActivityPanel key={activitySeq} isDesktop={isDesktop} ghosted={ghosted} initialContactId={activityContactId} contacts={contacts} stats={stats} statsError={statsError} onRefreshStats={refreshStats} onOpenRecap={() => showPanel('recap')} />}
+              {openPanel === 'recap' && (
+                <RecapPanel isDesktop={isDesktop} ghosted={ghosted} week={recapWeek} onWeekChange={stepToWeek} contacts={contacts} onViewHistory={viewHistory} onViewAll={() => showPanel('activity')} />
+              )}
             </div>
             <div aria-hidden="true" className="h-(--keyboard-height) flex-none lg:hidden" />
           </motion.section>
