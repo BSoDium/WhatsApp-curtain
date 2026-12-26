@@ -2305,6 +2305,12 @@ Radix's, thin and only there while the pointer is over the area. Phones keep the
 native ones. `html` also declares its `color-scheme`, so what the browser still draws
 itself (the policy field, menus) follows the theme.
 
+In the contact list and on the other pages the bar runs in the margin beside the
+cards, because a straight thumb on top of a rounded card looks misplaced in its corners.
+The scroller reaches 16 px past its contents to make that room. Between the two contact
+columns the gap is 20 px, which leaves the thumb about 8 px from either card, and the
+KPI tiles take the same gap from 1400 px so that they still line up with the columns.
+
 ## Opening a contact's chat through wa.me
 
 The top of a contact's page links to `https://wa.me/<number>`, not `whatsapp://`. It
