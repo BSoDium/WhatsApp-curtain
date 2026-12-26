@@ -1,6 +1,6 @@
-export type PanelName = 'activity' | 'policy' | 'settings';
+export type PanelName = 'activity' | 'policy' | 'settings' | 'recap';
 
-const PANEL_NAMES: readonly PanelName[] = ['activity', 'policy', 'settings'];
+const PANEL_NAMES: readonly PanelName[] = ['activity', 'policy', 'settings', 'recap'];
 
 function isPanelName(value: string): value is PanelName {
   return (PANEL_NAMES as readonly string[]).includes(value);
@@ -14,6 +14,8 @@ export interface UrlState {
   // `contact` param (the detail panel can be open on one contact while
   // Activity is filtered to a different one, or to none).
   activityContactId: string | null;
+  // Only meaningful when openPanel === 'recap': the first day of the week shown. Null for the last full week.
+  recapWeek: string | null;
 }
 
 export type HistoryMode = 'push' | 'replace';
@@ -21,6 +23,7 @@ export type HistoryMode = 'push' | 'replace';
 const CONTACT_PARAM = 'contact';
 const PANEL_PARAM = 'openPanel';
 const ACTIVITY_CONTACT_PARAM = 'activityContact';
+const RECAP_WEEK_PARAM = 'recapWeek';
 
 interface HistoryMarker {
   navIndex: number;
@@ -45,6 +48,7 @@ export function readUrlState(): UrlState {
     contactId: params.get(CONTACT_PARAM),
     openPanel,
     activityContactId: openPanel === 'activity' ? params.get(ACTIVITY_CONTACT_PARAM) : null,
+    recapWeek: openPanel === 'recap' ? params.get(RECAP_WEEK_PARAM) : null,
   };
 }
 
@@ -54,23 +58,25 @@ export function historyIndex(): number {
 }
 
 export function sameUrlState(a: UrlState, b: UrlState): boolean {
-  return a.contactId === b.contactId && a.openPanel === b.openPanel && a.activityContactId === b.activityContactId;
+  return a.contactId === b.contactId && a.openPanel === b.openPanel && a.activityContactId === b.activityContactId && a.recapWeek === b.recapWeek;
 }
 
-// `activityContactId` only means something while the Activity panel is open, so it is dropped otherwise to keep states comparable.
-export function toUrlState(contactId: string | null, openPanel: PanelName | null, activityContactId: string | null): UrlState {
-  return { contactId, openPanel, activityContactId: openPanel === 'activity' ? activityContactId : null };
+// `activityContactId` and `recapWeek` only mean something while their page is open, so they are dropped otherwise to keep states comparable.
+export function toUrlState({ contactId, openPanel, activityContactId, recapWeek }: UrlState): UrlState {
+  return { contactId, openPanel, activityContactId: openPanel === 'activity' ? activityContactId : null, recapWeek: openPanel === 'recap' ? recapWeek : null };
 }
 
-function buildUrl({ contactId, openPanel, activityContactId }: UrlState): string {
+function buildUrl({ contactId, openPanel, activityContactId, recapWeek }: UrlState): string {
   const params = new URLSearchParams(window.location.search);
   params.delete(CONTACT_PARAM);
   params.delete(PANEL_PARAM);
   params.delete(ACTIVITY_CONTACT_PARAM);
+  params.delete(RECAP_WEEK_PARAM);
   if (contactId) params.set(CONTACT_PARAM, contactId);
   if (openPanel) {
     params.set(PANEL_PARAM, openPanel);
     if (openPanel === 'activity' && activityContactId) params.set(ACTIVITY_CONTACT_PARAM, activityContactId);
+    if (openPanel === 'recap' && recapWeek) params.set(RECAP_WEEK_PARAM, recapWeek);
   }
   const query = params.toString();
   return `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
@@ -83,7 +89,7 @@ function buildUrl({ contactId, openPanel, activityContactId }: UrlState): string
  * and for corrections (a stale contact id) that shouldn't become a back
  * stop. A state that already matches the URL — every popstate — writes
  * nothing. Rebuilds only the params this app owns (contact/openPanel/
- * activityContact); any other query params and the URL hash are carried
+ * activityContact/recapWeek); any other query params and the URL hash are carried
  * over untouched, and an invalid openPanel value left over from a stale
  * link is dropped on the first sync since it never round-trips through
  * UrlState.

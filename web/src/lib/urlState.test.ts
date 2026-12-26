@@ -15,7 +15,7 @@ describe('readUrlState', () => {
     expect(readUrlState().openPanel).toBe('policy');
   });
 
-  it.each(['activity', 'policy', 'settings'] as const)('accepts %s as a supported panel', (panel) => {
+  it.each(['activity', 'policy', 'settings', 'recap'] as const)('accepts %s as a supported panel', (panel) => {
     setLocation(`http://localhost/?openPanel=${panel}`);
     expect(readUrlState().openPanel).toBe(panel);
   });
@@ -47,6 +47,13 @@ describe('readUrlState', () => {
     expect(readUrlState().activityContactId).toBeNull();
   });
 
+  it('reads recapWeek only on the recap', () => {
+    setLocation('http://localhost/?openPanel=recap&recapWeek=2026-12-14');
+    expect(readUrlState().recapWeek).toBe('2026-12-14');
+    setLocation('http://localhost/?openPanel=activity&recapWeek=2026-12-14');
+    expect(readUrlState().recapWeek).toBeNull();
+  });
+
   it('supports a contact selected with no panel open', () => {
     setLocation('http://localhost/?contact=abc%40s.whatsapp.net');
     const state = readUrlState();
@@ -57,30 +64,30 @@ describe('readUrlState', () => {
 
 describe('writeUrlState', () => {
   it('writes the contact and openPanel params', () => {
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'activity', activityContactId: null });
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'activity', activityContactId: null, recapWeek: null });
     const params = new URLSearchParams(window.location.search);
     expect(params.get('contact')).toBe('abc@s.whatsapp.net');
     expect(params.get('openPanel')).toBe('activity');
   });
 
   it('removes openPanel when closing the panel, keeping the contact param', () => {
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'settings', activityContactId: null });
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null });
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'settings', activityContactId: null, recapWeek: null });
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null, recapWeek: null });
     const params = new URLSearchParams(window.location.search);
     expect(params.has('openPanel')).toBe(false);
     expect(params.get('contact')).toBe('abc@s.whatsapp.net');
   });
 
   it('removes only the contact param when closing contact details', () => {
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'policy', activityContactId: null });
-    writeUrlState({ contactId: null, openPanel: 'policy', activityContactId: null });
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'policy', activityContactId: null, recapWeek: null });
+    writeUrlState({ contactId: null, openPanel: 'policy', activityContactId: null, recapWeek: null });
     const params = new URLSearchParams(window.location.search);
     expect(params.has('contact')).toBe(false);
     expect(params.get('openPanel')).toBe('policy');
   });
 
   it('never writes more than one panel at a time (openPanel is a single value)', () => {
-    writeUrlState({ contactId: null, openPanel: 'activity', activityContactId: null });
+    writeUrlState({ contactId: null, openPanel: 'activity', activityContactId: null, recapWeek: null });
     const params = new URLSearchParams(window.location.search);
     expect(params.getAll('openPanel')).toEqual(['activity']);
   });
@@ -96,7 +103,7 @@ describe('writeUrlState', () => {
 
   it('preserves unrelated query params and the hash', () => {
     setLocation('http://localhost/?foo=bar&baz=1#section');
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null });
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null, recapWeek: null });
     expect(window.location.search).toContain('foo=bar');
     expect(window.location.search).toContain('baz=1');
     expect(window.location.hash).toBe('#section');
@@ -104,14 +111,14 @@ describe('writeUrlState', () => {
 
   it('pushes a history entry by default', () => {
     const before = window.history.length;
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'activity', activityContactId: null });
-    writeUrlState({ contactId: 'def@s.whatsapp.net', openPanel: 'policy', activityContactId: null });
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'activity', activityContactId: null, recapWeek: null });
+    writeUrlState({ contactId: 'def@s.whatsapp.net', openPanel: 'policy', activityContactId: null, recapWeek: null });
     expect(window.history.length).toBe(before + 2);
   });
 
   it('rewrites the current entry in replace mode', () => {
     const before = window.history.length;
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null }, 'replace');
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null, recapWeek: null }, 'replace');
     expect(window.history.length).toBe(before);
     expect(new URLSearchParams(window.location.search).get('contact')).toBe('abc@s.whatsapp.net');
   });
@@ -119,13 +126,13 @@ describe('writeUrlState', () => {
   it('writes nothing when the state already matches the URL', () => {
     setLocation('http://localhost/?contact=abc%40s.whatsapp.net');
     const before = window.history.length;
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null });
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null, recapWeek: null });
     expect(window.history.length).toBe(before);
   });
 
   describe('popUrlStateIfPrevious', () => {
-    const LIST = { contactId: null, openPanel: null, activityContactId: null } as const;
-    const CONTACT = { contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null } as const;
+    const LIST = { contactId: null, openPanel: null, activityContactId: null, recapWeek: null } as const;
+    const CONTACT = { contactId: 'abc@s.whatsapp.net', openPanel: null, activityContactId: null, recapWeek: null } as const;
 
     it('steps back when the previous entry is the target', () => {
       const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
@@ -140,7 +147,7 @@ describe('writeUrlState', () => {
       const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
       writeUrlState(LIST, 'replace');
       writeUrlState(CONTACT);
-      writeUrlState({ contactId: 'def@s.whatsapp.net', openPanel: null, activityContactId: null });
+      writeUrlState({ contactId: 'def@s.whatsapp.net', openPanel: null, activityContactId: null, recapWeek: null });
       expect(popUrlStateIfPrevious(LIST)).toBe(false);
       expect(back).not.toHaveBeenCalled();
       back.mockRestore();
@@ -156,12 +163,13 @@ describe('writeUrlState', () => {
   });
 
   it('round-trips through readUrlState for a refresh/deep-link scenario', () => {
-    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'activity', activityContactId: 'def@s.whatsapp.net' });
+    writeUrlState({ contactId: 'abc@s.whatsapp.net', openPanel: 'activity', activityContactId: 'def@s.whatsapp.net', recapWeek: null });
     const reloaded = readUrlState();
     expect(reloaded).toEqual({
       contactId: 'abc@s.whatsapp.net',
       openPanel: 'activity',
       activityContactId: 'def@s.whatsapp.net',
+      recapWeek: null,
     });
   });
 });

@@ -1,6 +1,7 @@
-import type { AuditLogEntry, AuditLogPage, BlockState, Contact, FeedbackKind, FeedbackUndo, OverrideCommand, RosterEntry, ServerStatus, Setting, Stats } from '@/lib/types';
+import type { AuditLogEntry, AuditLogPage, BlockState, Contact, FeedbackKind, FeedbackUndo, OverrideCommand, RosterEntry, ServerStatus, Setting, Stats, WeekRecap } from '@/lib/types';
 import { feedbackKinds, isRemoved } from '@/lib/feedback';
 import { DEMO_PEOPLE, SELF_ID, SELF_NAME, type DemoPerson } from './people';
+import { demoRecap } from './recap';
 import { DemoRuleSuggestions } from './ruleSuggestions';
 import { demoModelSource } from './modelSource';
 import { demoTrace } from './trace';
@@ -292,6 +293,11 @@ export class DemoBackend {
       totalClassifierErrors: classifierErrors,
       byCategory: [...categories].map(([category, count]) => ({ category, count })).sort((a, b) => b.count - a.count),
     };
+  }
+
+  recap(week: string | null, now: number): WeekRecap {
+    const blockedAt = this.allContacts().flatMap(({ blockHistory }) => blockHistory.map(({ startedAt }) => startedAt));
+    return demoRecap(this.audit, blockedAt, week, this.settingValue('WEEKLY_RECAP_DAY'), now);
   }
 
   ratedMessages(contactId?: string): AuditLogEntry[] {

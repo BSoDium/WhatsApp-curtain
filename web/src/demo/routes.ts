@@ -94,6 +94,8 @@ export function handleDemoRequest(backend: DemoBackend, method: string, url: URL
         return { status: 200, body: backend.listContacts(now) };
       case 'stats':
         return { status: 200, body: backend.stats(now) };
+      case 'recap':
+        return { status: 200, body: backend.recap(url.searchParams.get('week'), now) };
       case 'audit-log':
         return { status: 200, body: backend.auditPage(url.searchParams) };
       case 'meta':
