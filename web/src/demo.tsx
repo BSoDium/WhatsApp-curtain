@@ -8,7 +8,7 @@ import { createSeededBackend } from './demo/history.ts'
 import { installDemoApi } from './demo/installDemoApi.ts'
 import { startSimulator } from './demo/simulator.ts'
 import { initKeyboardOverlay } from './lib/keyboardOverlay.ts'
-import { applyMacManifest } from './lib/platformManifest.ts'
+import { applyPlatformManifest } from './lib/platformManifest.ts'
 import { initSystemTheme } from './lib/theme.ts'
 import App from './App.tsx'
 
@@ -20,7 +20,7 @@ installDemoApi(backend);
 startSimulator(backend);
 initSystemTheme();
 initKeyboardOverlay();
-applyMacManifest();
+applyPlatformManifest();
 
 createRoot(rootElement).render(
   <StrictMode>

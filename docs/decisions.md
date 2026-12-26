@@ -2433,8 +2433,17 @@ the status bar it ignores the page's `theme-color` tags.
   from the two tags in `index.html`.
 - **`color_scheme_dark` holds the dark colours** for the browsers that read it. It is
   in the W3C draft and in WebKit; Chrome has not implemented it yet
-  ([crbug.com/383165202](https://crbug.com/383165202)), so there the launch screen
-  stays white. Once Chrome does, add the light `theme_color` back.
+  ([crbug.com/383165202](https://crbug.com/383165202)), so a dark
+  phone gets `manifest-dark.webmanifest` instead (`platformManifest.ts`). It is the same
+  file with a dark `background_color`. Once Chrome reads `color_scheme_dark`, drop that
+  file and add the light `theme_color` back.
+- **The installed app can show its own window for a moment as the keyboard opens.** On a
+  Pixel 7 with Chrome 159 and v0.14.0, the page kept its full height with
+  `overlaysContent` on, but Chrome cut off its drawing area about 240 ms before the
+  keyboard covered it, and the gap was white. The app installed there had white stored as
+  its background colour in both schemes. The dark manifest should make the gap dark; it
+  cannot remove it. A phone only shows the change once Chrome has refreshed the installed
+  app.
 - **The page is drawn behind the bar where the browser allows it** (`viewport-fit=cover`),
   so contacts scroll past under the gesture handle. An ordinary Chrome tab does it
   already. Chrome keeps it off for `standalone` apps
