@@ -5,14 +5,14 @@ import { PillButton } from './PillButton';
 import { SettingRow } from './SettingRow';
 
 const LOOKS: { id: GlassLook; title: string; description: string }[] = [
-  { id: 'glass', title: 'Liquid glass', description: 'See-through, and it flows as it moves. Takes a capable graphics chip.' },
-  { id: 'solid', title: 'Solid', description: 'Plain, opaque surfaces. Runs well on any device.' },
+  { id: 'glass', title: 'Liquid glass', description: 'See-through and fluid. Needs a good graphics chip.' },
+  { id: 'solid', title: 'Solid', description: 'Plain and opaque. Runs well on any device.' },
 ];
 
 const REASONS: Record<Exclude<GlassReason, 'untested'>, string> = {
-  fast: 'This device passed the speed test, so liquid glass suits it.',
-  slow: 'Liquid glass was too slow in the speed test, so solid suits this device.',
-  transparency: 'This device is set to reduce transparency, so solid suits it.',
+  fast: 'Liquid glass passed the speed test.',
+  slow: 'Liquid glass was too slow in the speed test.',
+  transparency: 'This device is set to reduce transparency.',
 };
 
 interface GlassLookRowProps extends GlassChoice {
@@ -26,16 +26,16 @@ export function GlassLookRow({ look, recommended, reason, testing, onChoose, onT
   const tested = reason !== 'untested';
 
   function renderReason() {
-    if (testing) return 'Testing how fast this device draws liquid glass…';
+    if (testing) return 'Testing liquid glass on this device…';
     if (!tested) return 'Not tested on this device yet.';
-    if (reason === 'slow' && look === 'glass') return <FieldNote tone="caution">Liquid glass was too slow in the speed test, so menus may stutter.</FieldNote>;
+    if (reason === 'slow' && look === 'glass') return <FieldNote tone="caution">Slow in the speed test, so it may stutter.</FieldNote>;
     return REASONS[reason];
   }
 
   return (
-    <SettingRow title="Menus and buttons" description="Chosen to suit this device. You can change it here without affecting your other devices.">
+    <SettingRow title="Menus and buttons" description="Chosen for this device. Others keep their own.">
       <ChoiceCards label="Look of menus and buttons" value={look} choices={LOOKS} recommended={tested ? recommended : undefined} onValueChange={(id) => onChoose(id as GlassLook)} />
-      <div className="mt-3 flex min-h-8 items-center justify-between gap-4">
+      <div className="mt-3 flex flex-col items-start gap-3 sm:min-h-8 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div role="status" className="min-w-0 text-sm text-foreground/70">
           {renderReason()}
         </div>
