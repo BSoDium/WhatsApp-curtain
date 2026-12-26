@@ -97,7 +97,7 @@ const FULLY_MIGRATED_SHAPE = {
     indexes: ['audit_log_contact_cursor_idx(contact_id,id)', 'audit_log_contact_idx(contact_id,created_at)', 'audit_log_wa_message_idx(wa_message_id)'],
   },
   monitored_contacts: {
-    columns: ['about text', 'added_at integer', 'block_backoff_max_ms integer', 'call_nuisance_threshold integer', 'contact_id text', 'context text', 'escalation_enabled integer'],
+    columns: ['about text', 'added_at integer', 'block_backoff_max_ms integer', 'call_nuisance_threshold integer', 'contact_id text', 'context text', 'escalation_enabled integer', 'shadow_mode integer'],
     indexes: [],
   },
   push_subscriptions: {
@@ -308,14 +308,19 @@ function tableDdl(db: DatabaseSync, table: string): string | undefined {
   return (db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) as { sql: string } | undefined)?.sql;
 }
 
-// Proves every pre-existing row and value survived, and that anything the bridge added is NULL/empty rather than guessed.
+function columnDefault(db: DatabaseSync, table: string, column: string): string {
+  const { dflt_value: value } = db.prepare('SELECT dflt_value FROM pragma_table_info(?) WHERE name = ?').get(table, column) as { dflt_value: string | null };
+  return value ?? 'NULL';
+}
+
+// Proves every pre-existing row and value survived, and that anything added is empty or its column's default rather than guessed.
 function assertPreserved(before: ReturnType<typeof dumpTables>, db: DatabaseSync): void {
   for (const [table, { columns, rows }] of Object.entries(before)) {
     const after = db.prepare(`SELECT ${columns.map((c) => `"${c}"`).join(', ')} FROM "${table}" ORDER BY rowid`).all() as Row[];
     assert.deepEqual(after.map((row) => ({ ...row })), rows, `rows of ${table} changed`);
     for (const added of columnNames(db, table).filter((c) => !columns.includes(c))) {
-      const nonNull = db.prepare(`SELECT COUNT(*) AS n FROM "${table}" WHERE "${added}" IS NOT NULL`).get() as { n: number };
-      assert.equal(nonNull.n, 0, `${table}.${added} was added with non-NULL values`);
+      const other = db.prepare(`SELECT COUNT(*) AS n FROM "${table}" WHERE "${added}" IS NOT ${columnDefault(db, table, added)}`).get() as { n: number };
+      assert.equal(other.n, 0, `${table}.${added} was added with values other than its default`);
     }
   }
   for (const table of tableNames(db).filter((t) => !(t in before))) {
@@ -410,6 +415,7 @@ test('every store module reads and writes an adopted up-to-date database correct
   assert.deepEqual(getMonitored(ALICE), {
     contactId: ALICE,
     escalationEnabled: true,
+    shadowMode: false,
     addedAt: 1690000000000,
     context: ALICE_CONTEXT,
     about: null,

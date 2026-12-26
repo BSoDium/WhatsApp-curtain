@@ -8,7 +8,7 @@ const { handleBurst } = await import('./moderation-pipeline.ts');
 const { getAuditLog, logMessage } = await import('../store/audit-log.ts');
 const { getClassifierTrace } = await import('../store/classifier-traces.ts');
 const { createBlock, getActiveBlock } = await import('../store/blocks.ts');
-const { addMonitored, setEscalationEnabled, setContext } = await import('../store/monitored-contacts.ts');
+const { addMonitored, removeMonitored, setEscalationEnabled, setShadowMode, setContext } = await import('../store/monitored-contacts.ts');
 const { getDb } = await import('../store/db.ts');
 const { setSetting } = await import('../store/settings.ts');
 const { getStrikeCount } = await import('../store/strikes.ts');
@@ -65,6 +65,37 @@ test('classifier ok:false fails open: no strike, no action, logged as classifier
   assert.equal(deleteForMeCalled, false);
   const [entry] = getAuditLog(contact);
   assert.equal(entry.action, 'classifier_error');
+});
+
+test("a contact's own shadow mode holds back actions for them and nobody else", async () => {
+  const [tested, other] = ['tested@s.whatsapp.net', 'not-tested@s.whatsapp.net'];
+  for (const contact of [tested, other]) addMonitored(contact);
+  setShadowMode(tested, true);
+  const warned: string[] = [];
+  const actions = { deleteForMe: async () => {}, sendWarning: async (contactId: string) => warned.push(contactId), block: async () => {}, generateWarning: okWarning, classify: okFlag };
+
+  for (const contact of [tested, other]) await handleBurst(burst(contact, ['bad message']), actions);
+
+  assert.equal(getAuditLog(tested)[0].action, 'shadow');
+  assert.equal(getStrikeCount(tested), 0);
+  assert.deepEqual(warned, [other]);
+  assert.equal(getStrikeCount(other), 1);
+});
+
+test('a contact in shadow mode is still left alone when removed while a message is being classified', async () => {
+  const contact = 'removed-in-shadow@s.whatsapp.net';
+  addMonitored(contact);
+  setShadowMode(contact, true);
+  let deleted = false;
+  const classify = async () => {
+    removeMonitored(contact);
+    return okFlag();
+  };
+
+  await handleBurst(burst(contact, ['bad message']), { deleteForMe: async () => { deleted = true; }, sendWarning: async () => {}, block: async () => {}, generateWarning: okWarning, classify });
+
+  assert.equal(deleted, false);
+  assert.equal(getAuditLog(contact)[0].action, 'shadow');
 });
 
 test('shadow mode classifies and logs a flagged message but takes no action', async () => {

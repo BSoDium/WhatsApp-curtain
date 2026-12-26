@@ -2,12 +2,13 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { getOrm } from './db.ts';
 import { emitControlEvent } from './events.ts';
 import { monitoredContacts } from './schema.ts';
-import { getNumberSetting } from './settings.ts';
+import { getBoolSetting, getNumberSetting } from './settings.ts';
 import type { MonitoredContactRecord } from '../types.ts';
 
 export interface MonitoredContact {
   contactId: string;
   escalationEnabled: boolean;
+  shadowMode: boolean;
   addedAt: number;
   context: string | null;
   about: string | null;
@@ -19,6 +20,7 @@ function toMonitoredContact(row: MonitoredContactRecord): MonitoredContact {
   return {
     contactId: row.contact_id,
     escalationEnabled: Boolean(row.escalation_enabled),
+    shadowMode: Boolean(row.shadow_mode),
     addedAt: row.added_at,
     context: row.context,
     about: row.about,
@@ -93,6 +95,31 @@ export function setEscalationEnabled(contactId: string, enabled: boolean): boole
     .run();
   if (changes > 0) emitControlEvent('roster');
   return changes > 0;
+}
+
+/**
+ * Turns shadow mode on or off for one contact.
+ *
+ * @returns {boolean} whether contactId was on the roster to update
+ */
+export function setShadowMode(contactId: string, enabled: boolean): boolean {
+  const { changes } = getOrm()
+    .update(monitoredContacts)
+    .set({ shadow_mode: enabled ? 1 : 0 })
+    .where(eq(monitoredContacts.contact_id, contactId))
+    .run();
+  if (changes > 0) emitControlEvent('roster');
+  return changes > 0;
+}
+
+/**
+ * Whether messages and calls from contactId are only checked and logged,
+ * because of the global SHADOW_MODE setting or the contact's own switch.
+ * `whenRemoved` is the answer for a contact no longer on the roster, so that
+ * one removed while a message is being classified keeps the switch they had.
+ */
+export function isInShadowMode(contactId: string, whenRemoved = false): boolean {
+  return getBoolSetting('SHADOW_MODE') || (getMonitored(contactId)?.shadowMode ?? whenRemoved);
 }
 
 /**

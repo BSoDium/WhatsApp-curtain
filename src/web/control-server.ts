@@ -49,6 +49,7 @@ interface ControlServerDependencies {
     add: (contactId: string) => void;
     remove: (contactId: string) => boolean;
     setEscalationEnabled: (contactId: string, enabled: boolean) => boolean;
+    setShadowMode: (contactId: string, enabled: boolean) => boolean;
     setContext: (contactId: string, context: string | null) => boolean;
     setAbout: (contactId: string, about: string | null) => boolean;
     setCallNuisanceThreshold: (contactId: string, threshold: number | null) => boolean;
@@ -252,11 +253,12 @@ function rosterEntry(
   {
     contactId,
     escalationEnabled,
+    shadowMode,
     context,
     about,
     callNuisanceThreshold,
     blockBackoffMaxMs,
-  }: { contactId: string; escalationEnabled: boolean; context: string | null; about: string | null; callNuisanceThreshold: number | null; blockBackoffMaxMs: number | null },
+  }: { contactId: string; escalationEnabled: boolean; shadowMode: boolean; context: string | null; about: string | null; callNuisanceThreshold: number | null; blockBackoffMaxMs: number | null },
   { contactDirectory, manualOverride }: Pick<ControlServerDependencies, 'contactDirectory' | 'manualOverride'>,
 ) {
   const { callNuisance, ...status } = manualOverride.getStatus(contactId);
@@ -264,6 +266,7 @@ function rosterEntry(
     id: contactId,
     name: contactDirectory.get(contactId).name,
     escalationEnabled,
+    shadowMode,
     context,
     about,
     ...status,
@@ -709,7 +712,7 @@ async function handleApi(
       return true;
     }
 
-    if (action === 'escalation') {
+    if (action === 'escalation' || action === 'shadow-mode') {
       if (!requireJsonContentType(req, res)) return true;
       const body = await readValidatedJsonBody(req, res);
       if (body === undefined) return true;
@@ -717,12 +720,12 @@ async function handleApi(
         sendJson(res, 400, { error: 'enabled must be a boolean' });
         return true;
       }
-      const updated = monitoredContacts.setEscalationEnabled(contactId, body.enabled);
+      const updated = action === 'escalation' ? monitoredContacts.setEscalationEnabled(contactId, body.enabled) : monitoredContacts.setShadowMode(contactId, body.enabled);
       if (!updated) {
         sendJson(res, 404, { error: 'not monitored' });
         return true;
       }
-      sendJson(res, 200, { escalationEnabled: body.enabled });
+      sendJson(res, 200, { [action === 'escalation' ? 'escalationEnabled' : 'shadowMode']: body.enabled });
       return true;
     }
 
@@ -902,12 +905,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, deps: Co
  *     getPhoto: (contactId: string) => Promise<{ ok: true, photo: { body: Buffer, contentType: string } | null } | { ok: false, error: string }>,
  *   },
  *   monitoredContacts: {
- *     list: () => { contactId: string, escalationEnabled: boolean, context: string | null }[],
+ *     list: () => { contactId: string, escalationEnabled: boolean, shadowMode: boolean, context: string | null }[],
  *     isMonitored: (contactId: string) => boolean,
- *     get: (contactId: string) => { contactId: string, escalationEnabled: boolean, context: string | null } | undefined,
+ *     get: (contactId: string) => { contactId: string, escalationEnabled: boolean, shadowMode: boolean, context: string | null } | undefined,
  *     add: (contactId: string) => void,
  *     remove: (contactId: string) => boolean,
  *     setEscalationEnabled: (contactId: string, enabled: boolean) => boolean,
+ *     setShadowMode: (contactId: string, enabled: boolean) => boolean,
  *     setContext: (contactId: string, context: string | null) => boolean,
  *     setAbout: (contactId: string, about: string | null) => boolean,
  *     setCallNuisanceThreshold: (contactId: string, threshold: number | null) => boolean,

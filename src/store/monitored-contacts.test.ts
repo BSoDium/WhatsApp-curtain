@@ -4,8 +4,9 @@ import { rmSync } from 'node:fs';
 
 process.env.DB_PATH = 'data/test-monitored-contacts.test.sqlite';
 
-const { listMonitored, isMonitored, getMonitored, addMonitored, removeMonitored, setEscalationEnabled, isEscalationEnabled, setContext, setAbout } =
+const { listMonitored, isMonitored, getMonitored, addMonitored, removeMonitored, setEscalationEnabled, isEscalationEnabled, setShadowMode, isInShadowMode, setContext, setAbout } =
   await import('./monitored-contacts.ts');
+const { setSetting } = await import('./settings.ts');
 
 after(() => {
   for (const ext of ['', '-wal', '-shm']) rmSync(`${process.env.DB_PATH}${ext}`, { force: true });
@@ -48,6 +49,19 @@ test('setEscalationEnabled toggles the flag and returns whether a row was update
   assert.equal(isEscalationEnabled(contact), false);
   assert.equal(setEscalationEnabled(contact, true), true);
   assert.equal(isEscalationEnabled(contact), true);
+});
+
+test('shadow mode is on for a contact through their own switch or the global setting', () => {
+  const contact = 'shadowed@s.whatsapp.net';
+  addMonitored(contact);
+  setSetting('SHADOW_MODE', '0');
+  assert.equal(isInShadowMode(contact), false);
+  assert.equal(setShadowMode(contact, true), true);
+  assert.equal(isInShadowMode(contact), true);
+  setShadowMode(contact, false);
+  setSetting('SHADOW_MODE', '1');
+  assert.equal(isInShadowMode(contact), true);
+  assert.equal(setShadowMode('ghost@s.whatsapp.net', true), false);
 });
 
 test('setEscalationEnabled returns false for a contact not on the roster', () => {
