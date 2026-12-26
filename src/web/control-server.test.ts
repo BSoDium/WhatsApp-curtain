@@ -298,7 +298,7 @@ test('GET /assets/* (the built frontend bundle) is served with no auth headers a
 });
 
 test('the files that make the app installable are served with no auth headers at all', async () => {
-  const expected = { '/manifest.webmanifest': /manifest\+json/, '/manifest-mac.webmanifest': /manifest\+json/, '/sw.js': /javascript/, '/icons/icon-192.png': /image\/png/ };
+  const expected = { '/manifest.webmanifest': /manifest\+json/, '/manifest-mac.webmanifest': /manifest\+json/, '/manifest-dark.webmanifest': /manifest\+json/, '/sw.js': /javascript/, '/icons/icon-192.png': /image\/png/ };
   await withServer({}, async (base) => {
     for (const [path, contentType] of Object.entries(expected)) {
       const res = await fetch(`${base}${path}`);
@@ -321,6 +321,14 @@ test('the Mac manifest differs from the default one only in its maskable icon', 
     const [standard, mac] = await Promise.all(['', '-mac'].map(async (suffix) => (await fetch(`${base}/manifest${suffix}.webmanifest`)).text()));
     assert.notEqual(mac, standard);
     assert.equal(mac.replace('icon-maskable-mac-512', 'icon-maskable-512'), standard);
+  });
+});
+
+test('the dark manifest differs from the default one only in its background colour', async () => {
+  await withServer({}, async (base) => {
+    const [standard, dark] = await Promise.all(['', '-dark'].map(async (suffix) => (await fetch(`${base}/manifest${suffix}.webmanifest`)).text()));
+    assert.notEqual(dark, standard);
+    assert.equal(dark.replace('"background_color": "#0a0a0a",\n  "color', '"background_color": "#ffffff",\n  "color'), standard);
   });
 });
 
