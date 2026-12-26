@@ -31,6 +31,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { ContactList } from '@/components/ContactList';
 import { BottomEdgeFade } from '@/components/BottomEdgeFade';
 import { ContactDetailPanel, type ContactDetailPanelHandle } from '@/components/ContactDetailPanel';
+import { InstallSuggestion } from '@/components/InstallSuggestion';
 import { OverviewStats } from '@/components/OverviewStats';
 import { ActivityPanel } from '@/components/ActivityPanel';
 import { DiagnosticsPopover } from '@/components/DiagnosticsPopover';
@@ -587,6 +588,8 @@ function App() {
         </motion.section>
 
         <SaveStatus state={saveFeedbackState} updateAvailable={updateAvailable} />
+
+        <InstallSuggestion calm={initialDataSettled && initialLoadComplete && !outage && openPanel === null && selectedId === null} />
 
         <UnsavedChangesDialog
           open={pendingSelection !== undefined}

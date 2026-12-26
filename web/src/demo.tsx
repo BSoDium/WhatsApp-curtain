@@ -6,6 +6,7 @@ import { DemoBanner } from './demo/DemoBanner.tsx'
 import { crowd, crowdSizeFromUrl } from './demo/crowd.ts'
 import { createSeededBackend } from './demo/history.ts'
 import { installDemoApi } from './demo/installDemoApi.ts'
+import { previewInstall } from './demo/previewInstall.ts'
 import { startSimulator } from './demo/simulator.ts'
 import { initKeyboardOverlay } from './lib/keyboardOverlay.ts'
 import { applyMacManifest } from './lib/platformManifest.ts'
@@ -21,6 +22,7 @@ startSimulator(backend);
 initSystemTheme();
 initKeyboardOverlay();
 applyMacManifest();
+previewInstall(window.location.search);
 
 createRoot(rootElement).render(
   <StrictMode>

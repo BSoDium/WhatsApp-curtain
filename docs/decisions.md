@@ -2838,3 +2838,22 @@ said the opposite, and lost, even when the model's reason quoted it.
   judged by six models and compared their opinions rather than the rules. The model that
   answers first is asked for by name afterwards, and never replaced. When it stops
   answering, the rest is reported as not checked.
+
+## Suggesting to install the app
+
+A card at the bottom of the screen (`BottomCard`, `InstallCard`) suggests installing the
+app, like the one iOS shows for new AirPods: inset from the edge, over a dimmed page, and
+flicked away with a finger.
+
+- **Once per browser, whatever the answer.** Someone who closed it has answered, and the
+  browser's own menu still installs the app. It counts as seen as soon as it opens.
+- **It waits until it interrupts nothing**: the Contacts page, no contact open, no outage
+  banner, no field in use, and no touch or key for 2.5 seconds.
+- **On an iPhone or iPad it shows the two steps instead of a button**, because Safari lets no
+  page install itself. It waits 30 seconds there, which is what Chrome asks for before it
+  sends `beforeinstallprompt`. That event never comes on a plain-HTTP address, in Firefox
+  or in Safari on a Mac, so nothing is suggested there.
+- **Its corners are the button's grown by the space around it** (25 + 16 px), so both curves
+  share a centre. A web page can't ask for the radius of the screen's own corners.
+- **The demo suggests nothing by itself.** `?install` opens the card for this device, and
+  `?install=iphone`, `android` or `desktop` another one's. Its button installs nothing.
