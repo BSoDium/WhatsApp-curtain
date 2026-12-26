@@ -2441,9 +2441,11 @@ the status bar it ignores the page's `theme-color` tags.
   Pixel 7 with Chrome 159 and v0.14.0, the page kept its full height with
   `overlaysContent` on, but Chrome cut off its drawing area about 240 ms before the
   keyboard covered it, and the gap was white. The app installed there had white stored as
-  its background colour in both schemes. The dark manifest should make the gap dark; it
-  cannot remove it. A phone only shows the change once Chrome has refreshed the installed
-  app.
+  its background colour in both schemes. With the dark manifest the gap is dark, as a
+  test on that phone showed, but still there. A phone only shows the change once Chrome
+  has refreshed the installed app. Chrome tabs don't have the gap, and neither
+  `interactive-widget=overlays-content` nor Chrome's own flags removed it, so
+  [#199](https://github.com/BSoDium/WhatsApp-curtain/issues/199) waits for Chrome.
 - **The page is drawn behind the bar where the browser allows it** (`viewport-fit=cover`),
   so contacts scroll past under the gesture handle. An ordinary Chrome tab does it
   already. Chrome keeps it off for `standalone` apps
@@ -2847,3 +2849,22 @@ said the opposite, and lost, even when the model's reason quoted it.
   judged by six models and compared their opinions rather than the rules. The model that
   answers first is asked for by name afterwards, and never replaced. When it stops
   answering, the rest is reported as not checked.
+
+## Suggesting to install the app
+
+A card at the bottom of the screen (`BottomCard`, `InstallCard`) suggests installing the
+app, like the one iOS shows for new AirPods: inset from the edge, over a dimmed page, and
+flicked away with a finger.
+
+- **Once per browser, whatever the answer.** Someone who closed it has answered, and the
+  browser's own menu still installs the app. It counts as seen as soon as it opens.
+- **It waits until it interrupts nothing**: the Contacts page, no contact open, no outage
+  banner, no field in use, and no touch or key for 2.5 seconds.
+- **On an iPhone or iPad it shows the two steps instead of a button**, because Safari lets no
+  page install itself. It waits 30 seconds there, which is what Chrome asks for before it
+  sends `beforeinstallprompt`. That event never comes on a plain-HTTP address, in Firefox
+  or in Safari on a Mac, so nothing is suggested there.
+- **Its corners are the button's grown by the space around it** (25 + 16 px), so both curves
+  share a centre. A web page can't ask for the radius of the screen's own corners.
+- **The demo suggests nothing by itself.** `?install` opens the card for this device, and
+  `?install=iphone`, `android` or `desktop` another one's. Its button installs nothing.
