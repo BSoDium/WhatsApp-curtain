@@ -97,10 +97,10 @@ function Card({ onClose, children }: Omit<BottomCardProps, 'open'>) {
           className="fixed inset-x-2 bottom-[max(0.5rem,var(--safe-bottom))] z-50 mx-auto max-w-[25rem] outline-none select-none sm:bottom-[max(1rem,var(--safe-bottom))]"
         >
           <GlassPill ref={glassRef} placement="card" className="absolute! inset-0 rounded-[2.5625rem] shadow-2xl" />
-          {/* The glass would otherwise draw what lies on it as if it were behind. The corners are those of a 50 px button, grown by the space around it, so the curves run together. */}
+          {/* The glass would otherwise draw what lies on it as if it were behind. The corners are those of a 50 px button, grown by the space around it, so the curves run together. The round button sits at their centre. */}
           <div data-glass-skip="" className="relative overflow-hidden rounded-[2.5625rem] p-4 text-foreground">
             {children}
-            <PillButton size="icon-sm" className="absolute top-4 right-4 size-8 px-0 text-foreground/70" aria-label="Close" onClick={onClose}>
+            <PillButton size="icon-sm" className="absolute top-[1.5625rem] right-[1.5625rem] size-8 px-0 text-foreground/70" aria-label="Close" onClick={onClose}>
               <X />
             </PillButton>
           </div>
