@@ -2828,3 +2828,28 @@ said the opposite, and lost, even when the model's reason quoted it.
   judged by six models and compared their opinions rather than the rules. The model that
   answers first is asked for by name afterwards, and never replaced. When it stops
   answering, the rest is reported as not checked.
+
+## Weekly recap
+
+A notification once a week says how much was hidden, and opens a page about that week
+(`src/recap/`, `web/src/components/RecapPanel.tsx`).
+
+- **It has a page of its own.** Activity adds every week together, so landing there
+  would not show what the notification was about. The address holds the week, and an old
+  notification still opens the week it announced.
+- **Off by default.** The recap page works either way, from the link on Activity.
+- **The notification holds counts only.** It can show on a lock screen and goes through
+  ntfy, so names stay in the app.
+- **It has its own notifier, topic and tag.** Otherwise a recap could replace an outage
+  alert that a phone has yet to receive.
+- **Weeks follow the browser's time zone.** The container runs in UTC, so the zone is
+  saved along with the setting.
+- **The week is the seven days before the chosen day.** It is over by the time the
+  notification leaves, and no day is missing from two recaps in a row.
+- **A recap is sent once, up to a day late.** That covers a restart or a machine that was
+  off at 9. After that, the news is old and the next one is waited for. Turning the
+  recap on, or moving its day, never sends one at once. A week without messages sends nothing.
+- **Messages restored by a thumbs-down don't count as hidden.** In a week spent in shadow
+  mode, the page says what would have been hidden.
+- **A tap moves an app that is already open with a message, not a new address.** A reload
+  would lose an unsaved draft.
