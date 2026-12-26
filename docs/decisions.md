@@ -2275,6 +2275,10 @@ width hook went with it.
   without text that do follow the pane. They give way after 400 ms, when the pane has
   covered 98% of its way. Activity's tiles follow the pane themselves, and stay where
   they were on the Contacts page. Switching tabs with no contact open shows no ghosts.
+- Contacts fades in like the other pages. They do it by mounting (Policy now too); this one was only
+  hidden, so it used to appear at once, which stood out most beside a contact sliding
+  back in. `usePageArrival` tells it that it is being returned to. Its tiles don't fade
+  when coming from Activity, which shows the same ones.
 
 From 1400 px, Policy puts "Suggest a rule" beside the editor instead of under
 it. The editor stops at a readable line length, so on its own it left half of
@@ -2304,6 +2308,12 @@ dark mode, that also pushed the rows out of line with the KPI tiles. The bars ar
 Radix's, thin and only there while the pointer is over the area. Phones keep their
 native ones. `html` also declares its `color-scheme`, so what the browser still draws
 itself (the policy field, menus) follows the theme.
+
+In the contact list and on the other pages the bar runs in the margin beside the
+cards, because a straight thumb on top of a rounded card looks misplaced in its corners.
+The scroller reaches 16 px past its contents to make that room. Between the two contact
+columns the gap is 20 px, which leaves the thumb about 8 px from either card, and the
+KPI tiles take the same gap from 1400 px so that they still line up with the columns.
 
 ## Opening a contact's chat through wa.me
 
@@ -2427,8 +2437,19 @@ the status bar it ignores the page's `theme-color` tags.
   from the two tags in `index.html`.
 - **`color_scheme_dark` holds the dark colours** for the browsers that read it. It is
   in the W3C draft and in WebKit; Chrome has not implemented it yet
-  ([crbug.com/383165202](https://crbug.com/383165202)), so there the launch screen
-  stays white. Once Chrome does, add the light `theme_color` back.
+  ([crbug.com/383165202](https://crbug.com/383165202)), so a dark
+  phone gets `manifest-dark.webmanifest` instead (`platformManifest.ts`). It is the same
+  file with a dark `background_color`. Once Chrome reads `color_scheme_dark`, drop that
+  file and add the light `theme_color` back.
+- **The installed app can show its own window for a moment as the keyboard opens.** On a
+  Pixel 7 with Chrome 159 and v0.14.0, the page kept its full height with
+  `overlaysContent` on, but Chrome cut off its drawing area about 240 ms before the
+  keyboard covered it, and the gap was white. The app installed there had white stored as
+  its background colour in both schemes. With the dark manifest the gap is dark, as a
+  test on that phone showed, but still there. A phone only shows the change once Chrome
+  has refreshed the installed app. Chrome tabs don't have the gap, and neither
+  `interactive-widget=overlays-content` nor Chrome's own flags removed it, so
+  [#199](https://github.com/BSoDium/WhatsApp-curtain/issues/199) waits for Chrome.
 - **The page is drawn behind the bar where the browser allows it** (`viewport-fit=cover`),
   so contacts scroll past under the gesture handle. An ordinary Chrome tab does it
   already. Chrome keeps it off for `standalone` apps
@@ -2458,7 +2479,7 @@ The glyph fills 71% of the icons, as in WhatsApp's own, except on Android, where
 stays at 50% and centred so that the bubble and its tail sit well inside a round icon.
 
 Chrome uses the maskable icon for both the Mac Dock and Android, and a manifest can't
-tell them apart. `applyMacManifest` therefore points the page at
+tell them apart. `applyPlatformManifest` therefore points the page at
 `manifest-mac.webmanifest` on a Mac. The two files must stay identical apart from that
 icon, which a test checks. Android keeps the address its installed apps already use.
 
@@ -2832,3 +2853,26 @@ said the opposite, and lost, even when the model's reason quoted it.
   judged by six models and compared their opinions rather than the rules. The model that
   answers first is asked for by name afterwards, and never replaced. When it stops
   answering, the rest is reported as not checked.
+
+## Suggesting to install the app
+
+A card at the bottom of the screen (`BottomCard`, `InstallCard`) suggests installing the
+app, like the one iOS shows for new AirPods: inset from the edge, over a dimmed page, and
+flicked away with a finger.
+
+- **Once per browser, whatever the answer.** Someone who closed it has answered, and the
+  browser's own menu still installs the app. It counts as seen as soon as it opens.
+- **It waits until it interrupts nothing**: the Contacts page, no contact open, no outage
+  banner, no field in use, and no touch or key for 2.5 seconds.
+- **On an iPhone or iPad it shows the two steps instead of a button**, because Safari lets no
+  page install itself. It waits 30 seconds there, which is what Chrome asks for before it
+  sends `beforeinstallprompt`. That event never comes on a plain-HTTP address, in Firefox
+  or in Safari on a Mac, so nothing is suggested there.
+- **It looks like the app's glass but is plain CSS.** Real glass is drawn again for every frame
+  it moves. At this size that left four frames for the whole exit in software rendering, and
+  it stuttered on real devices too. At 93% tint the two are hard to tell apart.
+- **Its corners are the button's grown by the space around it** (25 + 16 px), so both curves
+  share a centre. A web page can't ask for the radius of the screen's own corners.
+- **The demo suggests nothing by itself.** With `?install` it does, on every visit,
+  and its button opens the browser's real dialog, so nothing shows where the demo is already
+  installed. `?install=iphone`, `android` or `desktop` only shows the look of the card there.
