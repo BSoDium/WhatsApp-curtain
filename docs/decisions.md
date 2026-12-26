@@ -2380,6 +2380,10 @@ keeps its own title bar.
   off.** The row moves with Motion and the pills resize with CSS transitions of the
   same time and curve (`paneMotion.ts`), only during the switch, or they would trail
   behind a window being resized.
+- **Beside the window buttons, the profile menu drifts away from them as it opens.**
+  Its usual drift outwards took the glass under the buttons for a moment. Stopping it
+  short would only stretch the glass, and a wider gap would leave the pill out of line
+  while it is shut. Away from the buttons it still drifts outwards.
 - **Narrower windows and the contact pane start below the bar.** Their top corners
   hold a page title and a back button, not a toolbar.
 - **The free area is read in JavaScript, not from `env(titlebar-area-*)`**, because
