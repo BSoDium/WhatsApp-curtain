@@ -21,12 +21,8 @@ installDemoApi(backend);
 startSimulator(backend);
 initSystemTheme();
 initKeyboardOverlay();
-<<<<<<< HEAD
 applyPlatformManifest();
-=======
-applyMacManifest();
 previewInstall(window.location.search);
->>>>>>> origin/main
 
 createRoot(rootElement).render(
   <StrictMode>
