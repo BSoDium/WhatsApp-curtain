@@ -76,13 +76,14 @@ diff in this repo.
   or lint-fix them, customise through props and classes only, and keep
   `@ui-sdk/*` at the exact version the kit names. Glass is for controls; rows,
   cards, tables and sheets stay plain shadcn. Use `GlassSwitch`, not the kit's
-  `Switch` directly: it adds the failed-save revert and the no-WebGL2 fallback.
-  The contact list is the exception: its rows use `ModerationSwitch`, which is
-  plain CSS at rest and only mounts a glass canvas (`SwitchLens`) while it is
-  pressed, dragged or moving. A `GlassSwitch` per row would keep a canvas each
-  and block scrolling from a touch that starts on it.
-  Choose from a list with `GlassSelect`, never a plain select: its capsule grows
-  into the list. Capsules (`ChoiceCapsule`) are for choosing, rectangles for typing.
+  own `Switch`: that one is empty until its canvas is drawn. Ours is plain CSS at
+  rest and only mounts a glass canvas (`SwitchLens`) while it is pressed, dragged
+  or moving.
+  Choose from a list with `GlassSelect`, never a plain select: its capsule turns
+  to glass as it grows into the list. A control that repeats down a page never
+  draws glass at rest, so that it is there in the page's first frame.
+  Type a line of text into `FieldInput`, not a bare `Input`: it has the shape and
+  surface of `GlassSelect` (`FIELD_CAPSULE`), and the two often stand side by side.
   Put clear glass on the page through `GlassPill` (`GlassMorph` when it opens
   into a panel) and main actions on `GlassActionPill`. Looks live in
   `web/src/lib/glassLook.ts`: one hairline and no kit lighting, which turns grey

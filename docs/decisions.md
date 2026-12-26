@@ -2081,7 +2081,18 @@ options in one by one after the glass, which took about a second on a slow devic
 A plain quarter-second opening was tried next and no longer felt like glass. It now
 wobbles and drifts like the profile menu, a little quicker, with the list readable in
 about 0.2 s. The list lies over its capsule, so a mouse button let go where it was pressed
-chooses nothing. The choice between this machine and an online service is a
+chooses nothing.
+
+A closed select draws no glass. It used to, and pages that opened had gaps where the
+selects belonged: the closed list played its closing animation as it was added to the page, which
+hid the capsule for half a second, and the glass then took another few frames to draw. The
+glass at rest was almost opaque anyway, so nothing is lost with it. The capsule is CSS
+(`FIELD_CAPSULE`), and the glass is added as the list opens.
+One-line fields (`FieldInput`) share that surface. They were rectangles, to tell typing
+from choosing, but next to a select they looked like parts of two different apps. The
+double chevron says which is which.
+
+The choice between this machine and an online service is a
 `SegmentedChoice` instead, with the glass and lens of the app's tabs: it decides who
 gets to read the messages, so both answers are in view. It is a little wider than the
 settings below it, or it would not look like it switches them.
@@ -2118,7 +2129,7 @@ and three equal buttons in one pill read as a single button. Arrow keys only
 move focus, because selecting a tab loads
 another page. The kit draws through WebGL2 and falls back to
 plain CSS without it, except its switch, which would be invisible; `GlassSwitch`
-renders the shadcn switch in that case.
+is built on the shadcn switch, which stays in that case.
 
 The kit has nothing for a device that can draw the glass but not smoothly, nor
 for the system's reduced transparency setting. `web/src/lib/solidGlass.ts` adds
@@ -2151,13 +2162,14 @@ and "Not blocked" on every line hid the few contacts that needed a look.
 stay pinned and collapse, which took a third of the screen and a scroll-driven
 `--collapse` mechanism.
 
-**Rows use `ModerationSwitch`, not `GlassSwitch`.** A glass switch keeps its own canvas
+**Switches are CSS at rest.** The kit's switch keeps its own canvas
 and sets `touch-action: none`, so one per contact would cost a canvas each and stop the
 list from scrolling when a touch lands on a switch. The rows were plain CSS for that
 reason, but then they neither turned to glass nor could be dragged, unlike the switches in
-Settings. A row's switch is now CSS at rest, and `SwitchLens` draws the kit's glass over it
+Settings. `GlassSwitch` is now CSS at rest, and `SwitchLens` draws the kit's glass over it
 from the press until it is back at rest. A list of any length therefore holds no canvas
-while nobody touches it, and normally one while somebody does.
+while nobody touches it, and normally one while somebody does. Settings and the contact
+page use the same switch: the kit's was blank there until its canvas was drawn.
 
 - `SwitchLens` is a drawing only. The button under it keeps the focus, the keyboard and the
   screen reader label. It is built from the kit's own parts, with the numbers its switch

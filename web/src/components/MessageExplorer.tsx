@@ -1,12 +1,12 @@
 import { Loader2, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { FeedbackActions } from './FeedbackButtons';
 import { ActivityRow } from './ActivityRow';
 import { ActivityRowSkeletons } from './ActivityRowSkeletons';
 import { ContactFilter } from './ContactFilter';
+import { FieldInput } from './FieldInput';
 import { GlassSelect } from './GlassSelect';
 import { ACTION_FILTER_OPTIONS, actionMeta } from '@/lib/activity';
 import { WIDE_HEADER } from '@/lib/activityLayout';
@@ -56,7 +56,7 @@ export function MessageExplorer({
 
         <GlassSelect label="Filter by action" value={action || ALL_ACTIONS} options={ACTION_OPTIONS} className="w-full sm:w-auto sm:min-w-32" onValueChange={(value) => onActionChange(value === ALL_ACTIONS ? '' : value)} />
 
-        <Input
+        <FieldInput
           type="search"
           placeholder="Search message text…"
           value={searchInput}

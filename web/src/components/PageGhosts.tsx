@@ -76,7 +76,7 @@ export function MessagesGhost() {
       <div className="flex gap-2">
         <Skeleton className="h-8 w-44 rounded-full bg-group" />
         <Skeleton className="h-8 w-32 rounded-full bg-group" />
-        <Skeleton className="h-8 flex-1 bg-group" />
+        <Skeleton className="h-8 flex-1 rounded-full bg-group" />
       </div>
       <div className="[--ghost-width:100cqw]">
         <div className="@container w-[calc(var(--page-width,100cqw+4rem)-4rem)]">

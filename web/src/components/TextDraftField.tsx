@@ -22,7 +22,7 @@ export function TextDraftField({ title, description, placeholder, rows, maxLengt
       <p className="font-medium leading-6">{title}</p>
       <p className="mt-0.5 text-sm text-foreground/70">{description}</p>
       <Textarea
-        className="mt-3 bg-background"
+        className="mt-3 rounded-2xl bg-background px-3.5 py-2"
         rows={rows}
         maxLength={maxLength}
         placeholder={placeholder}
