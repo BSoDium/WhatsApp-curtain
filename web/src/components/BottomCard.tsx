@@ -1,18 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, usePresence, useReducedMotion, useTransform, type PanInfo } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReducedMotion, useTransform, type PanInfo } from 'motion/react';
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import { GlassPill } from '@/components/GlassPill';
 import { PillButton } from '@/components/PillButton';
-import { watchGlassAnimation } from '@/lib/solidGlass';
 
 const RISE_SPRING = { type: 'spring', visualDuration: 0.42, bounce: 0.22 } as const;
-const SINK = { duration: 0.24, ease: [0.4, 0, 1, 1] } as const;
+// Leaves at once and keeps the speed of a flick. An ease that starts slowly reads as lag.
+const SINK_SPRING = { type: 'spring', visualDuration: 0.28, bounce: 0 } as const;
+// The last few pixels are out of sight and take a spring the longest, while the page can't be touched yet.
+const GONE_SHARE = 0.95;
 const INSTANT = { duration: 0 };
 // Clears the gap below the card and most of its shadow.
 const BELOW_SCREEN_PX = 48;
-const CLOSE_SHARE = 0.3;
-const CLOSE_SPEED_PX_S = 500;
+// A drag closes the card if it was heading this far down: where it was let go, plus how far its speed would still carry it.
+const CLOSE_SHARE = 0.35;
+const CARRY_S = 0.15;
 // Fully under the finger on the way down, barely on the way up.
 const DRAG_ELASTIC = { top: 0.06, bottom: 1 };
 const AT_REST = { top: 0, bottom: 0 };
@@ -28,8 +30,8 @@ function Card({ onClose, children }: Omit<BottomCardProps, 'open'>) {
   const [present, remove] = usePresence();
   const reduceMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
-  const glassRef = useRef<HTMLDivElement>(null);
   const dragged = useRef(false);
+  const releaseSpeed = useRef(0);
   const travel = useRef(1);
   const y = useMotionValue(0);
   const dim = useTransform(() => 1 - Math.min(Math.max(y.get() / travel.current, 0), 1));
@@ -42,20 +44,27 @@ function Card({ onClose, children }: Omit<BottomCardProps, 'open'>) {
 
   useEffect(() => {
     if (present) {
-      watchGlassAnimation();
       const rise = animate(y, 0, reduceMotion ? INSTANT : RISE_SPRING);
       return () => rise.stop();
     }
-    const sink = animate(y, travel.current, reduceMotion ? INSTANT : SINK);
-    void sink.then(remove);
+    if (reduceMotion) {
+      remove();
+      return;
+    }
+    const sink = animate(y, travel.current, {
+      ...SINK_SPRING,
+      velocity: releaseSpeed.current,
+      onUpdate: (latest) => {
+        if (latest > travel.current * GONE_SHARE) remove();
+      },
+    });
     return () => sink.stop();
   }, [present, remove, reduceMotion, y]);
 
-  // After motion's frame, as in `GlassMorph`, or the glass trails its contents.
-  useMotionValueEvent(y, 'change', () => queueMicrotask(() => glassRef.current?.dispatchEvent(new Event('glass-measure'))));
-
   function handleDragEnd(_event: PointerEvent, { offset, velocity }: PanInfo): void {
-    if (velocity.y > CLOSE_SPEED_PX_S || offset.y > travel.current * CLOSE_SHARE) onClose();
+    if (offset.y + velocity.y * CARRY_S < travel.current * CLOSE_SHARE) return;
+    releaseSpeed.current = Math.max(0, velocity.y);
+    onClose();
   }
 
   // The card stays under the finger, so letting go of a drag that began on a button would press it.
@@ -81,6 +90,7 @@ function Card({ onClose, children }: Omit<BottomCardProps, 'open'>) {
       >
         <motion.div
           ref={cardRef}
+          data-glass-skip=""
           drag={present ? 'y' : false}
           dragConstraints={AT_REST}
           dragElastic={DRAG_ELASTIC}
@@ -96,9 +106,8 @@ function Card({ onClose, children }: Omit<BottomCardProps, 'open'>) {
           onClickCapture={swallowClickAfterDrag}
           className="fixed inset-x-2 bottom-[max(0.5rem,var(--safe-bottom))] z-50 mx-auto max-w-[25rem] outline-none select-none sm:bottom-[max(1rem,var(--safe-bottom))]"
         >
-          <GlassPill ref={glassRef} placement="card" className="absolute! inset-0 rounded-[2.5625rem] shadow-2xl" />
-          {/* The glass would otherwise draw what lies on it as if it were behind. The corners are those of a 50 px button, grown by the space around it, so the curves run together. The round button sits at their centre. */}
-          <div data-glass-skip="" className="relative overflow-hidden rounded-[2.5625rem] p-4 text-foreground">
+          {/* The look of the app's glass panels, in plain CSS: real glass is drawn again for every frame it moves, and at this size the card stuttered. The corners are those of a 50 px button, grown by the space around it, so the curves run together. The round button sits at their centre. */}
+          <div className="relative overflow-hidden rounded-[2.5625rem] bg-white p-4 text-foreground shadow-2xl ring-[0.75px] ring-black/9 dark:bg-[#1c1c1e] dark:ring-white/20">
             {children}
             <PillButton size="icon-sm" className="absolute top-[1.5625rem] right-[1.5625rem] size-8 px-0 text-foreground/70" aria-label="Close" onClick={onClose}>
               <X />
@@ -110,7 +119,7 @@ function Card({ onClose, children }: Omit<BottomCardProps, 'open'>) {
   );
 }
 
-/** A glass card that rises from the bottom edge and rests just inside it, like the ones iOS shows for new AirPods. It can be flicked away. For something the app brings up by itself; what the user opens is a `Sheet`. */
+/** A card that rises from the bottom edge and rests just inside it, like the ones iOS shows for new AirPods. It can be flicked away. For something the app brings up by itself; what the user opens is a `Sheet`. */
 export function BottomCard({ open, onClose, children }: BottomCardProps) {
   return (
     <Dialog.Root

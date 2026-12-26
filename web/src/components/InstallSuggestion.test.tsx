@@ -103,6 +103,16 @@ test('it is suggested only once', async () => {
   expect(chromeOffers().event.defaultPrevented).toBe(false);
 });
 
+test('the demo can suggest it again', async () => {
+  offers.markInstallSuggestionSeen();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ANDROID);
+  offers.watchForInstallOffer({ again: true });
+  render(true);
+  chromeOffers();
+  await wait(QUIET_MS);
+  expect(card()).not.toBeNull();
+});
+
 test('the installed app never suggests installing it', async () => {
   inTab = false;
   visit(ANDROID);
