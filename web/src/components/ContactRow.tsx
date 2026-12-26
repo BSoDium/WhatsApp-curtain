@@ -7,7 +7,7 @@ import { compactRelativeTime, moderationState, timeUntil } from '@/lib/contact';
 import { BlockButton } from './BlockButton';
 import { ContactAvatar } from './ContactAvatar';
 import { StrikeStatus } from './StrikeStatus';
-import { ModerationSwitch } from './ModerationSwitch';
+import { GlassSwitch } from './GlassSwitch';
 import { RowAction } from './RowAction';
 import { UnblockButton } from './UnblockButton';
 import type { StrikeLimits } from '@/lib/strikeLimits';
@@ -115,7 +115,7 @@ export const ContactRow = memo(function ContactRow({ contact, monitored, entry, 
         </div>
         {block && <UnblockButton blockedUntil={block.unblockAt} contactName={contact.name} onUnblock={() => onUnblock(contact.id)} />}
       </div>
-      <ModerationSwitch
+      <GlassSwitch
         label={selfBlocked ? "You can't moderate your own account" : `Moderate ${contact.name}`}
         checked={monitored}
         disabled={selfBlocked}
