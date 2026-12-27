@@ -11,8 +11,10 @@ export function useTextDraft(saved: string, onSave: (text: string) => Promise<Sa
   const dirty = text.trim() !== saved;
 
   useEffect(() => {
-    setText((current) => (current.trim() === lastSynced.current ? saved : current));
+    // Read before the update is queued: React may run the updater after the ref has moved on, and the loaded text would pass for an edit.
+    const previous = lastSynced.current;
     lastSynced.current = saved;
+    setText((current) => (current.trim() === previous ? saved : current));
   }, [saved]);
 
   return {
