@@ -4,7 +4,6 @@ import { Dialog } from 'radix-ui';
 import { GlassPill } from '@/components/GlassPill';
 import { rubberBand } from '@/components/liquid-glass/engine';
 import { hapticTick } from '@/lib/haptics';
-import { watchGlassAnimation } from '@/lib/solidGlass';
 import { reachesWindowButtons } from '@/lib/titleBar';
 import { useElementSize } from '@/lib/useElementSize';
 import { useTitleBarArea } from '@/lib/useTitleBarArea';
@@ -161,7 +160,6 @@ export function GlassMorph({ triggerLabel, pill, align, className, children }: G
       setResting(false);
       if (resting) startDrift();
     }
-    watchGlassAnimation();
     setOpen(next);
   }
 

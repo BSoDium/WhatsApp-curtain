@@ -1,25 +1,23 @@
 import type { ReactNode, Ref } from 'react';
 import { motion, type MotionValue } from 'motion/react';
-import { GlassPill } from '@/components/GlassPill';
+import { FIELD_CAPSULE } from '@/lib/fieldCapsule';
 import { cn } from '@/lib/utils';
 
 interface ChoiceCapsuleProps {
   ref?: Ref<HTMLDivElement>;
   disabled?: boolean;
-  // Lets a list that grows out of the capsule take the place of its glass.
-  glassOpacity?: MotionValue<number>;
+  // Lets a list that grows out of the capsule take the place of its surface.
+  surfaceOpacity?: MotionValue<number>;
   className?: string;
   // The button, styled with `CHOICE_CAPSULE`.
   children: ReactNode;
 }
 
-/** The glass under a button that opens a list: the same pill as the tabs and the profile menu. */
-export function ChoiceCapsule({ ref, disabled, glassOpacity, className, children }: ChoiceCapsuleProps) {
+/** The surface under a button that opens a list: that of the fields beside it, in CSS, so it is there from the first frame. */
+export function ChoiceCapsule({ ref, disabled, surfaceOpacity, className, children }: ChoiceCapsuleProps) {
   return (
     <div ref={ref} className={cn('relative inline-flex min-w-0 max-w-full', disabled && 'opacity-50', className)}>
-      <motion.div aria-hidden="true" className="absolute inset-0 flex" style={{ opacity: glassOpacity }}>
-        <GlassPill placement="control" className="w-full" />
-      </motion.div>
+      <motion.div aria-hidden="true" className={cn('absolute inset-0', FIELD_CAPSULE)} style={{ opacity: surfaceOpacity }} />
       {children}
     </div>
   );

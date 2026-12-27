@@ -22,6 +22,8 @@ export const Interactive: Story = {
   },
 };
 
+export const Off: Story = { args: { checked: false } };
+
 export const Disabled: Story = { args: { checked: true, disabled: true } };
 
 export const RevertsWhenSaveFails: Story = {

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Disclosure } from './Disclosure';
 import { DurationInput } from './DurationInput';
 import { ErrorBanner } from './ErrorBanner';
+import { FieldInput } from './FieldInput';
 import { FieldNote } from './FieldNote';
 import { GhostSwap } from './GhostSwap';
 import { Page } from './Page';
 import { SettingsGhost } from './PageGhosts';
+import { GlassLookRow } from './GlassLookRow';
 import { GlassSwitch } from './GlassSwitch';
 import { RowGroup, Rows } from './RowGroup';
 import { SettingRow } from './SettingRow';
@@ -19,6 +20,7 @@ import { ModelChain } from './ModelChain';
 import { GlassSelect } from './GlassSelect';
 import { SegmentedChoice } from './SegmentedChoice';
 import { MissingModelHint } from './MissingModelHint';
+import { getGlassEngine } from '@/components/liquid-glass/engine';
 import { friendlyError } from '@/lib/errorMessage';
 import { MODEL_SETTINGS, isModelMissing, type LlmProvider } from '@/lib/modelSettings';
 import { useInstalledModels, type ModelList } from '@/lib/useInstalledModels';
@@ -28,7 +30,8 @@ import { modelChainOf } from '@/lib/modelChain';
 import { useModelChain } from '@/lib/useModelChain';
 import { useModelTest } from '@/lib/useModelTest';
 import { MODEL_CHAIN_SAVE_KEY, settingSaveKey, useSettingsList } from '@/lib/useSettings';
-import { layOutSettings, NOTIFICATIONS_TITLE, type SettingsGroup } from '@/lib/settingsLayout';
+import { APPEARANCE_TITLE, layOutSettings, NOTIFICATIONS_TITLE, type SettingsGroup } from '@/lib/settingsLayout';
+import { chooseGlassLook, testGlassSpeed, useGlassState } from '@/lib/solidGlass';
 import { SHADOW_MODE_KEY } from '@/lib/useShadowMode';
 import type { Setting } from '@/lib/types';
 
@@ -177,7 +180,8 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
         value={draft}
         models={ollamaModels}
         inheritsClassifier={modelSetting.inheritsClassifier}
-        disabled={pending || ollama.models === null}
+        disabled={pending}
+        loading={ollama.models === null}
         onChange={(next) => {
           setDraft(next);
           commit(next);
@@ -206,7 +210,7 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
   }
 
   const input = (
-    <Input
+    <FieldInput
       value={draft}
       type={setting.secret ? 'password' : setting.type === 'string' ? 'text' : 'number'}
       autoComplete={setting.secret ? 'new-password' : undefined}
@@ -217,7 +221,7 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
       aria-label={setting.label}
       aria-invalid={invalid || undefined}
       aria-describedby={noteId}
-      className={setting.type === 'string' ? 'w-full bg-background sm:w-56' : 'w-18 bg-background tabular-nums'}
+      className={setting.type === 'string' ? 'w-full sm:w-56' : 'w-18 tabular-nums'}
       onChange={(e) => {
         setDraft(e.target.value);
         onValidationChange(undefined);
@@ -240,7 +244,7 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
         type="button"
         variant="ghost"
         size="icon-xs"
-        className="absolute top-1/2 right-1 -translate-y-1/2"
+        className="absolute top-1/2 right-1 rounded-full -translate-y-1/2"
         aria-label={`Remove the saved ${setting.label}`}
         disabled={pending}
         // Or a half-typed key would lose focus, be saved, and swallow the click.
@@ -356,6 +360,7 @@ export function SettingsPanel({ isDesktop, ghosted = false }: SettingsPanelProps
   const firstBlock = { ms: Number(valueOf(blocksGrow ? 'BLOCK_BACKOFF_BASE_MS' : 'BLOCK_DURATION_MS')), grows: blocksGrow };
   const modelChain = useModelChain(modelChainOf(settings), saveModelChain);
   const pushAlerts = usePushAlerts();
+  const glass = useGlassState();
 
   // The server's own clock usually runs in UTC, so the recap needs to know where 9 in the morning is.
   async function saveSetting(setting: Setting, value: string): Promise<boolean> {
@@ -374,6 +379,8 @@ export function SettingsPanel({ isDesktop, ghosted = false }: SettingsPanelProps
   }
 
   function renderGroup({ title, settings: mainSettings, more, moreAbout }: SettingsGroup) {
+    // Without WebGL2 there is no glass to choose.
+    if (title === APPEARANCE_TITLE) return getGlassEngine() && <RowGroup key={title} title={title}><GlassLookRow {...glass} onChoose={chooseGlassLook} onTest={() => void testGlassSpeed()} /></RowGroup>;
     const pushRow = title === NOTIFICATIONS_TITLE && pushAlerts.status !== 'hidden' && <PushAlertsRow {...pushAlerts} status={pushAlerts.status} />;
     // Nothing to fold away under.
     if (!pushRow && mainSettings.length === 0) return <RowGroup key={title} title={title}>{more.map(renderItem)}</RowGroup>;

@@ -2081,7 +2081,18 @@ options in one by one after the glass, which took about a second on a slow devic
 A plain quarter-second opening was tried next and no longer felt like glass. It now
 wobbles and drifts like the profile menu, a little quicker, with the list readable in
 about 0.2 s. The list lies over its capsule, so a mouse button let go where it was pressed
-chooses nothing. The choice between this machine and an online service is a
+chooses nothing.
+
+A closed select draws no glass. It used to, and pages that opened had gaps where the
+selects belonged: the closed list played its closing animation as it was added to the page, which
+hid the capsule for half a second, and the glass then took another few frames to draw. The
+glass at rest was almost opaque anyway, so nothing is lost with it. The capsule is CSS
+(`FIELD_CAPSULE`), and the glass is added as the list opens.
+One-line fields (`FieldInput`) share that surface. They were rectangles, to tell typing
+from choosing, but next to a select they looked like parts of two different apps. The
+double chevron says which is which.
+
+The choice between this machine and an online service is a
 `SegmentedChoice` instead, with the glass and lens of the app's tabs: it decides who
 gets to read the messages, so both answers are in view. It is a little wider than the
 settings below it, or it would not look like it switches them.
@@ -2118,16 +2129,27 @@ and three equal buttons in one pill read as a single button. Arrow keys only
 move focus, because selecting a tab loads
 another page. The kit draws through WebGL2 and falls back to
 plain CSS without it, except its switch, which would be invisible; `GlassSwitch`
-renders the shadcn switch in that case.
+is built on the shadcn switch, which stays in that case.
 
 The kit has nothing for a device that can draw the glass but not smoothly, nor
 for the system's reduced transparency setting. `web/src/lib/solidGlass.ts` adds
-both: glass controls become opaque CSS. Speed is measured while the tabs or the
-profile menu move, not guessed from the device, and three choppy animations in a
-row turn the glass off for that tab session, so a device that was only busy gets
-it back. The limit is 25 frames a second because phones in low power mode hold
-pages to 30. Safari does not report reduced transparency (December 2026), so
-there only the speed check applies.
+both: glass controls become opaque CSS. Safari does not report reduced
+transparency (December 2026), so there only the speed test applies.
+
+**The speed test runs once and its answer is kept on the device
+(`glassBenchmark.ts`).** It used to watch the frame rate of every animation and
+turn the glass off for the tab session, so the look changed with whatever else the
+device was doing. It now draws the profile menu's glass off the page on the first
+visit, waiting for the graphics chip after each frame. Other work can make a frame
+slower but never faster, so one frame within 16 ms passes the device, and it only
+fails when all 20 frames, spread over at least 8 seconds, are slower. The limit is
+half a frame at 30 a second, which is where phones in low power mode hold pages.
+
+**Settings shows the result as a recommendation that can be overruled.** Both looks
+are offered, the one the test chose is marked, and the test can be run again. All of
+it lives in `localStorage`, not in the settings store, because a phone and a laptop
+that share a server need different answers. Choosing the recommended look clears the
+override instead of saving it, so that a later test still counts.
 
 The cost is bundle size (about 125 kB more gzipped JavaScript) and a dependency
 on `@ui-sdk/*`, which is in beta and therefore pinned exactly. Both are
@@ -2151,13 +2173,14 @@ and "Not blocked" on every line hid the few contacts that needed a look.
 stay pinned and collapse, which took a third of the screen and a scroll-driven
 `--collapse` mechanism.
 
-**Rows use `ModerationSwitch`, not the kit's switch.** The kit's keeps its own canvas
+**Switches are CSS at rest.** The kit's switch keeps its own canvas
 and sets `touch-action: none`, so one per contact would cost a canvas each and stop the
 list from scrolling when a touch lands on a switch. The rows were plain CSS for that
 reason, but then they neither turned to glass nor could be dragged, unlike the switches in
-Settings. A row's switch is now CSS at rest, and `SwitchLens` draws the kit's glass over it
+Settings. `GlassSwitch` is now CSS at rest, and `SwitchLens` draws the kit's glass over it
 from the press until it is back at rest. A list of any length therefore holds no canvas
-while nobody touches it, and normally one while somebody does.
+while nobody touches it, and normally one while somebody does. Settings and the contact
+page use the same switch: the kit's was blank there until its canvas was drawn.
 
 - `SwitchLens` is a drawing only. The button under it keeps the focus, the keyboard and the
   screen reader label. It is built from the kit's own parts, with the numbers its switch
@@ -2198,7 +2221,7 @@ to the top.
 **The page only holds the contacts near the visible part of the list (`VirtualList`).**
 The panes animate their width, so with 750 contacts every frame laid out every row:
 about 10 frames in 0.9 s, against 50 now, whether there are 750 contacts or 10,000. The
-speed check in `solidGlass.ts` can't tell whose fault slow frames are, so it also turned
+speed check of the time couldn't tell whose fault slow frames were, so it also turned
 the glass off on a laptop that draws it easily.
 
 - **Rows declare their height** (`ROW_HEIGHT_REM`), so that rows that were never drawn
@@ -2432,7 +2455,7 @@ keeps its own title bar.
   glass.
 - **A switch ticks when its thumb reaches the other end**, not on the tap. Dragged slowly,
   it says nothing until it gets there, and nothing if it turns back. The kit's own switch
-  doesn't report where its thumb is, so every switch is now `ModerationSwitch`.
+  doesn't report where its thumb is, so every switch is now `GlassSwitch`.
 - **Android only.** Safari has never had the Vibration API, and iOS 26.5 closed the
   trick of clicking a hidden switch from code. What still works there lays an invisible
   switch over each control, which would take the drags and presses of the glass.

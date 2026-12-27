@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Input } from '@/components/ui/input';
 import { amountIn, DURATION_UNITS, naturalUnit, toMs, type DurationUnit } from '@/lib/durationUnits';
+import { FieldInput } from './FieldInput';
 import { GlassSelect } from './GlassSelect';
 
 const UNIT_OPTIONS = DURATION_UNITS.map(({ name }) => ({ value: name, label: name }));
@@ -53,12 +53,12 @@ export function DurationInput({ label, ms, disabled, invalid, describedBy, onEdi
 
   return (
     <div role="group" aria-label={label} className="flex gap-2">
-      <Input
+      <FieldInput
         type="number"
         inputMode="decimal"
         step="any"
         min={0}
-        className="w-16 bg-background tabular-nums sm:w-18"
+        className="w-16 tabular-nums sm:w-18"
         aria-label={`${label}, in ${unit}`}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}

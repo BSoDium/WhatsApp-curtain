@@ -5,7 +5,6 @@ import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectLabel, Se
 import { ChoiceCapsule } from '@/components/ChoiceCapsule';
 import { GlassPill } from '@/components/GlassPill';
 import { CHOICE_CAPSULE } from '@/lib/choiceCapsule';
-import { watchGlassAnimation } from '@/lib/solidGlass';
 import { cn } from '@/lib/utils';
 
 const CAPSULE_HEIGHT_PX = 32;
@@ -53,14 +52,16 @@ interface GlassSelectProps {
   value: string;
   options: GlassSelectOption[];
   disabled?: boolean;
+  // The options are on their way: it can't be opened yet, but doesn't dim for the moment that takes.
+  loading?: boolean;
   describedBy?: string;
   align?: 'start' | 'end';
   className?: string;
   onValueChange: (value: string) => void;
 }
 
-/** A capsule of glass that grows into its list, as the profile pill grows into its menu. */
-export function GlassSelect({ label, value, options, disabled, describedBy, align = 'end', className, onValueChange }: GlassSelectProps) {
+/** A capsule that turns to glass as it grows into its list, as the profile pill grows into its menu. Closed, it is plain CSS. */
+export function GlassSelect({ label, value, options, disabled, loading, describedBy, align = 'end', className, onValueChange }: GlassSelectProps) {
   const [open, setOpen] = useState(false);
   const chosen = options.find((option) => option.value === value)?.label;
   const capsuleRef = useRef<HTMLDivElement>(null);
@@ -70,17 +71,14 @@ export function GlassSelect({ label, value, options, disabled, describedBy, alig
   return (
     <Select
       value={value}
-      disabled={disabled}
-      onOpenChange={(next: boolean) => {
-        watchGlassAnimation();
-        setOpen(next);
-      }}
+      disabled={disabled || loading}
+      onOpenChange={setOpen}
       onValueChange={(next: string | null) => {
         if (next !== null && next !== value) onValueChange(next);
       }}
     >
       <SelectLabel className="sr-only">{label}</SelectLabel>
-      <ChoiceCapsule ref={capsuleRef} disabled={disabled} glassOpacity={capsuleOpacity} className={className}>
+      <ChoiceCapsule ref={capsuleRef} disabled={disabled} surfaceOpacity={capsuleOpacity} className={className}>
         <SelectTrigger data-glass-skip="" aria-describedby={describedBy} className={CHOICE_CAPSULE} onPointerDown={holdPress}>
           <motion.span className={CAPSULE_CONTENT} style={{ opacity: capsuleOpacity }}>
             <SelectValue className="min-w-0 truncate">{chosen}</SelectValue>
@@ -151,6 +149,9 @@ function edgeAt(edge: number, capsule: number, progress: number): number {
 
 function GrowingList({ open, capsuleRef, capsuleOpacity, chosen, options }: GrowingListProps) {
   const reducedMotion = useReducedMotion();
+  // The list can be on the page before it is first opened. Until then it has no glass to load and nothing to close.
+  const [awake, setAwake] = useState(open);
+  if (open && !awake) setAwake(true);
   const frameRef = useRef<HTMLDivElement>(null);
   const glassRef = useRef<HTMLDivElement>(null);
   // Where the capsule is, seen from the list.
@@ -184,6 +185,7 @@ function GrowingList({ open, capsuleRef, capsuleOpacity, chosen, options }: Grow
   });
 
   useEffect(() => {
+    if (!open && !awake) return;
     let controls: { stop: () => void }[] = [];
     let handover: number | undefined;
     // The list gets its place on the page after this effect.
@@ -214,6 +216,7 @@ function GrowingList({ open, capsuleRef, capsuleOpacity, chosen, options }: Grow
       handover = window.setTimeout(() => {
         capsuleOpacity.set(1);
         shown.set(0);
+        setAwake(false);
       }, reducedMotion ? 0 : CLOSED_AFTER_MS);
     });
     return () => {
@@ -221,7 +224,7 @@ function GrowingList({ open, capsuleRef, capsuleOpacity, chosen, options }: Grow
       window.clearTimeout(handover);
       for (const control of controls) control.stop();
     };
-    // Motion values never change identity.
+    // Motion values never change identity, and `awake` only changes with `open` or once all is done.
   }, [open, reducedMotion, capsuleRef, capsuleOpacity]);
 
   useEffect(() => () => capsuleOpacity.set(1), [capsuleOpacity]);
@@ -236,7 +239,9 @@ function GrowingList({ open, capsuleRef, capsuleOpacity, chosen, options }: Grow
   return (
     <div ref={frameRef}>
       <motion.div className="relative" style={{ x, y, opacity: shown }}>
-        <MotionGlassPill ref={glassRef} placement="panel" data-glass-skip="" className="absolute! shadow-lg" style={{ left, top, width, height, borderRadius }} />
+        {awake && (
+          <MotionGlassPill ref={glassRef} placement="panel" data-glass-skip="" className="absolute! shadow-lg" style={{ left, top, width, height, borderRadius }} />
+        )}
         <motion.div
           aria-hidden="true"
           data-glass-skip=""

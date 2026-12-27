@@ -4,7 +4,7 @@ import { Tabs } from 'radix-ui';
 import { GlassPill } from '@/components/GlassPill';
 import { GlassLens } from '@/components/liquid-glass/glass-lens';
 import { keepLensDown, LENS_BAR, LENS_HIGHLIGHT } from '@/lib/lensBar';
-import { useSolidGlass, watchGlassAnimation } from '@/lib/solidGlass';
+import { useSolidGlass } from '@/lib/solidGlass';
 import { useElementSize } from '@/lib/useElementSize';
 import { TITLE_BAR_MORPH } from '@/lib/paneMotion';
 import { cn } from '@/lib/utils';
@@ -78,7 +78,6 @@ export function PanelToolbar({ placement, morphing = false, openPanel, onSelect 
               }}
               onClick={() => {
                 if (name === (openPanel ?? CONTACTS)) return;
-                watchGlassAnimation();
                 onSelect(name === CONTACTS ? null : name);
               }}
             >

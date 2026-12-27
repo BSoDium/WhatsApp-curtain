@@ -48,7 +48,7 @@ describe('layOutSettings', () => {
 
 describe('outlineSettings', () => {
   it('has as many groups and rows as the page with its default settings', () => {
-    const rows = layOutSettings(withValues({ LLM_PROVIDER: 'ollama', BLOCK_BACKOFF: '0', WEEKLY_RECAP: '0' })).map((groups) => groups.map(({ settings, more }) => settings.length + Math.min(more.length, 1)));
+    const rows = layOutSettings(withValues({ LLM_PROVIDER: 'ollama', BLOCK_BACKOFF: '0', WEEKLY_RECAP: '0' })).map((groups) => groups.map(({ settings, more, deviceRows }) => deviceRows + settings.length + Math.min(more.length, 1)));
     expect(outlineSettings()).toEqual(rows);
   });
 });

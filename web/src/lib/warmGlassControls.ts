@@ -1,8 +1,8 @@
 import { getGlassEngine } from '@/components/liquid-glass/engine';
 import { prefersSolidGlass } from '@/lib/solidGlass';
+import { whenIdle } from '@/lib/whenIdle';
 import type { GlassViewSpec } from '@/components/liquid-glass/controls/glass/runtime';
 
-const FALLBACK_DELAY_MS = 1000;
 const SIZE_PX = 8;
 const DISPOSE_AFTER_MS = 500;
 
@@ -24,8 +24,5 @@ async function warm(): Promise<void> {
 export function warmGlassControls(): void {
   if (prefersSolidGlass() || !getGlassEngine()) return;
   // Nothing depends on it: a switch that mounts asks for the same runtime and reports the failure itself.
-  const start = () => void warm().catch(() => undefined);
-  // Safari has no requestIdleCallback.
-  if ('requestIdleCallback' in window) window.requestIdleCallback(start);
-  else setTimeout(start, FALLBACK_DELAY_MS);
+  whenIdle(() => void warm().catch(() => undefined));
 }

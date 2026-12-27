@@ -9,6 +9,8 @@ export interface SettingsGroup {
   more: Setting[];
   // What the second level is about, for someone deciding whether to look.
   moreAbout: string;
+  // Rows for what is kept on the device instead of the server.
+  deviceRows: number;
 }
 
 interface GroupPlan {
@@ -16,9 +18,11 @@ interface GroupPlan {
   main: string[];
   more: string[];
   moreAbout: string;
+  deviceRows?: number;
 }
 
 export const NOTIFICATIONS_TITLE = 'Notifications';
+export const APPEARANCE_TITLE = 'Appearance';
 
 const GROWING_BLOCK_SETTINGS = ['BLOCK_BACKOFF_BASE_MS', 'BLOCK_BACKOFF_FACTOR', 'BLOCK_BACKOFF_MAX_MS', 'BLOCK_BACKOFF_RESET_MS'];
 
@@ -58,6 +62,7 @@ const COLUMNS: GroupPlan[][] = [
       moreAbout: 'The backup text, and how the model writes.',
     },
     { title: NOTIFICATIONS_TITLE, main: ['WEEKLY_RECAP', 'WEEKLY_RECAP_DAY'], more: ['ALERT_NTFY_URL'], moreAbout: 'Alerts through the ntfy app.' },
+    { title: APPEARANCE_TITLE, main: [], more: [], moreAbout: '', deviceRows: 1 },
   ],
 ];
 
@@ -88,15 +93,16 @@ export function layOutSettings(settings: Setting[]): SettingsGroup[][] {
   }
 
   const columns = COLUMNS.map((groups) =>
-    groups.map(({ title, main, more, moreAbout }) => ({
+    groups.map(({ title, main, more, moreAbout, deviceRows = 0 }) => ({
       title,
       settings: pick(main),
       more: pick(more),
       moreAbout,
+      deviceRows,
     })),
   );
   const unplaced = settings.filter(({ key }) => !PLACED.has(key));
-  if (unplaced.length > 0) columns[columns.length - 1].push({ title: 'Other', settings: unplaced, more: [], moreAbout: '' });
+  if (unplaced.length > 0) columns[columns.length - 1].push({ title: 'Other', settings: unplaced, more: [], moreAbout: '', deviceRows: 0 });
   return columns;
 }
 
@@ -106,5 +112,5 @@ function blankSetting(key: string): Setting {
 
 /** How many rows each group shows at first, column by column, before the settings are loaded: as if every choice were at its default. */
 export function outlineSettings(): number[][] {
-  return layOutSettings([...PLACED].map(blankSetting)).map((groups) => groups.map(({ settings, more }) => settings.length + (more.length > 0 ? 1 : 0)));
+  return layOutSettings([...PLACED].map(blankSetting)).map((groups) => groups.map(({ settings, more, deviceRows }) => deviceRows + settings.length + (more.length > 0 ? 1 : 0)));
 }

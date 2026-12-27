@@ -20,6 +20,7 @@ import { titleBarRowInsets, titleBarRowTop, type TitleBarArea } from '@/lib/titl
 import { useRecapNotification } from '@/lib/useRecapNotification';
 import { useMeta } from '@/lib/useMeta';
 import { useShadowMode } from '@/lib/useShadowMode';
+import { testNewDevice } from '@/lib/solidGlass';
 import { warmGlassControls } from '@/lib/warmGlassControls';
 import { clamp01, useScrollLinkedStyle } from '@/lib/useScrollLinkedStyle';
 import { saveFeedback } from '@/lib/saveFeedback';
@@ -145,7 +146,10 @@ function App() {
   const [policyDraft, setPolicyDraft] = useState<string | null>(null);
   const saveFeedbackState = useSaveFeedback();
 
-  useEffect(warmGlassControls, []);
+  useEffect(() => {
+    warmGlassControls();
+    testNewDevice();
+  }, []);
 
   const selectedContact = contacts.find((contact) => selectedId !== null && numbersOf(contact).includes(selectedId)) ?? null;
   const contactName = (contactId: string) => contacts.find((contact) => contact.id === contactId)?.name;

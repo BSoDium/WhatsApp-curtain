@@ -17,6 +17,8 @@ const GLASS = {
 const COVERING_LAYER = '[data-glass-skip]:not([data-glass-host])';
 
 const NO_WEBGL_PANEL = 'bg-white/90 dark:bg-neutral-900/90';
+// Close to the drawn glass, or a control would change colour in the frames before it is ready.
+const NO_WEBGL_CONTROL = 'bg-white/95 dark:bg-[#1c1c1e]/95';
 const NO_WEBGL_LOOK = 'border border-black/10 bg-white/60 shadow-xs backdrop-blur-md dark:border-white/15 dark:bg-white/10';
 const SOLID_LOOK = 'border border-black/10 bg-white shadow-xs dark:border-white/15 dark:bg-[#1c1c1e]';
 
@@ -29,7 +31,7 @@ interface GlassPillProps extends ComponentProps<'div'> {
 export function GlassPill({ className, children, placement = 'resting', ...props }: GlassPillProps) {
   const solid = useSolidGlass();
   return (
-    <div data-glass-host="" className={cn('relative inline-flex items-center rounded-full', solid ? SOLID_LOOK : [NO_WEBGL_LOOK, placement === 'panel' && NO_WEBGL_PANEL], className)} {...props}>
+    <div data-glass-host="" className={cn('relative inline-flex items-center rounded-full', solid ? SOLID_LOOK : [NO_WEBGL_LOOK, placement === 'panel' && NO_WEBGL_PANEL, placement === 'control' && NO_WEBGL_CONTROL], className)} {...props}>
       {/* Glass that swells outgrows what is nested in it, and floods with light on a press, which hides white text in dark mode. */}
       <GlassLayer {...GLASS[placement]} backdrop={COVERING_LAYER} swell={false} disabled={solid} />
       {children}

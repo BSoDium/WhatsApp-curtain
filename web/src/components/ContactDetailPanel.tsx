@@ -1,12 +1,12 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { BlockSection } from './BlockSection';
 import { ContactChatLink } from './ContactChatLink';
 import { ContactNumbersSection } from './ContactNumbersSection';
 import { Disclosure } from './Disclosure';
+import { FieldInput } from './FieldInput';
 import { FieldNote } from './FieldNote';
 import { GlassSwitch } from './GlassSwitch';
 import { OverlayScrollArea } from './OverlayScrollArea';
@@ -116,13 +116,13 @@ function CallNuisanceThresholdField({ contactId, thresholdOverride, effectiveThr
       description={description}
       control={
         <div className="flex items-center gap-2">
-          <Input
+          <FieldInput
             type="number"
             min={0}
             step={1}
             placeholder={String(effectiveThreshold)}
             aria-label="Unanswered calls allowed"
-            className="w-18 bg-background tabular-nums"
+            className="w-18 tabular-nums"
             value={draft}
             disabled={saving}
             aria-invalid={error !== null || undefined}
@@ -190,12 +190,12 @@ function BlockBackoffMaxField({ contactId, maxDurationOverrideMs, effectiveMaxDu
       description={description}
       control={
         <div className="flex items-center gap-2">
-          <Input
+          <FieldInput
             type="number"
             min="0.01"
             step="0.25"
             placeholder={hoursFromMs(effectiveMaxDurationMs)}
-            className="w-18 bg-background tabular-nums"
+            className="w-18 tabular-nums"
             value={draft}
             disabled={saving}
             aria-invalid={error !== null || undefined}
