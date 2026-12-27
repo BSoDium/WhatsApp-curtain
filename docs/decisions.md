@@ -2480,11 +2480,19 @@ the status bar it ignores the page's `theme-color` tags.
   Pixel 7 with Chrome 159 and v0.14.0, the page kept its full height with
   `overlaysContent` on, but Chrome cut off its drawing area about 240 ms before the
   keyboard covered it, and the gap was white. The app installed there had white stored as
-  its background colour in both schemes. With the dark manifest the gap is dark, as a
-  test on that phone showed, but still there. A phone only shows the change once Chrome
-  has refreshed the installed app. Chrome tabs don't have the gap, and neither
-  `interactive-widget=overlays-content` nor Chrome's own flags removed it, so
-  [#199](https://github.com/BSoDium/WhatsApp-curtain/issues/199) waits for Chrome.
+  its background colour in both schemes. Chrome tabs don't have the gap.
+  - The gap has the stored colour after every fresh start, whatever the theme, so the
+    dark manifest only helps while the theme is the one the app was installed in. Leaving
+    `background_color` out gives a light grey in both themes.
+  - Nothing a page or manifest can set removed it on an emulator with Chromium 159:
+    `interactive-widget`, `minimal-ui`, `fullscreen` and `requestFullscreen` all showed it.
+  - `chrome://flags/#web-app-short-edges-cutout-mode` set to "Enabled (Standalone also
+    enabled)" did remove it there, in both themes, because the app is then drawn edge to
+    edge like a tab. That is up to each user, so
+    [#199](https://github.com/BSoDium/WhatsApp-curtain/issues/199) waits for Chrome.
+- **The keyboard height leaves out the gesture bar.** On a page drawn behind that bar,
+  `boundingRect` said 312 px where the keyboard covered 336, so `keyboardOverlay.ts` adds
+  the bottom safe area.
 - **The page is drawn behind the bar where the browser allows it** (`viewport-fit=cover`),
   so contacts scroll past under the gesture handle. An ordinary Chrome tab does it
   already. Chrome keeps it off for `standalone` apps

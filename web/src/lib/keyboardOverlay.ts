@@ -1,3 +1,4 @@
+import { coveredHeight } from './coveredHeight';
 import { fieldOverlap } from './fieldOverlap';
 
 // Chrome and Edge only, and only over HTTPS or on localhost. TypeScript's DOM types leave it out.
@@ -7,10 +8,18 @@ interface VirtualKeyboard extends EventTarget {
 }
 
 const HEIGHT_PROPERTY = '--keyboard-height';
+const SAFE_BOTTOM_PROPERTY = '--safe-bottom';
 const NON_TYPING_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'file', 'color', 'date', 'datetime-local', 'time', 'month', 'week']);
 
 let keyboardHeight = 0;
 let lastTouchY: number | null = null;
+let closedSafeBottom = 0;
+
+// Read while the keyboard is closed: the browser may drop the inset once the keyboard covers the bar.
+function rememberSafeBottom(): void {
+  if (keyboardHeight > 0) return;
+  closedSafeBottom = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(SAFE_BOTTOM_PROPERTY)) || 0;
+}
 
 function typingTarget(): HTMLElement | null {
   const field = document.activeElement;
@@ -61,11 +70,14 @@ export function initKeyboardOverlay(): void {
   if (!keyboard) return;
   keyboard.overlaysContent = true;
   keyboard.addEventListener('geometrychange', () => {
-    keyboardHeight = keyboard.boundingRect.height;
+    keyboardHeight = coveredHeight(keyboard.boundingRect.height, closedSafeBottom);
     document.documentElement.style.setProperty(HEIGHT_PROPERTY, `${keyboardHeight}px`);
     revealField();
   });
   document.addEventListener('pointerdown', (event) => (lastTouchY = event.clientY), { capture: true, passive: true });
   // Moving to another field leaves the keyboard as it is.
-  document.addEventListener('focusin', () => requestAnimationFrame(revealField));
+  document.addEventListener('focusin', () => {
+    rememberSafeBottom();
+    requestAnimationFrame(revealField);
+  });
 }
