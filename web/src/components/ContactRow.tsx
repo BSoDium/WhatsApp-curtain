@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Ban } from 'lucide-react';
+import { Ban, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { closestToBlock } from '@/lib/strikes';
 import { cn } from '@/lib/utils';
@@ -102,6 +102,12 @@ export const ContactRow = memo(function ContactRow({ contact, monitored, entry, 
             ) : (
               <>
                 <span className="h-5 truncate first-letter:uppercase">{compactRelativeTime(contact.lastMessageAt)}</span>
+                {entry?.shadowMode && (
+                  <span className="flex h-5 items-center gap-1.5 whitespace-nowrap">
+                    <Eye className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                    Shadow mode
+                  </span>
+                )}
                 {strikes && <StrikeStatus strikes={strikes} blocks={entry?.escalationEnabled ?? true} />}
               </>
             )}

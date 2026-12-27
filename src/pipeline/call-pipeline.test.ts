@@ -8,7 +8,7 @@ const { handleCallEvent } = await import('./call-pipeline.ts');
 const { getAuditLog, logMessage } = await import('../store/audit-log.ts');
 const { getCallState } = await import('../store/call-strikes.ts');
 const { createBlock, getActiveBlock } = await import('../store/blocks.ts');
-const { addMonitored, setEscalationEnabled, setCallNuisanceThreshold } = await import('../store/monitored-contacts.ts');
+const { addMonitored, setEscalationEnabled, setShadowMode, setCallNuisanceThreshold } = await import('../store/monitored-contacts.ts');
 const { setSetting } = await import('../store/settings.ts');
 
 setSetting('NUISANCE_CALL_THRESHOLD', '2');
@@ -197,6 +197,24 @@ test('an answered call resets the unanswered count but keeps the strike count', 
   assert.deepEqual(getCallState(contact), { unansweredCount: 0, strikeCount: 1 });
   const [entry] = getAuditLog(contact);
   assert.equal(entry.action, 'call_answered');
+});
+
+test("a contact's own shadow mode logs their calls without acting on them", async () => {
+  const contact = 'judy@s.whatsapp.net';
+  addMonitored(contact);
+  await handleCallEvent(call(contact, 'timeout'), noopActions);
+  await handleCallEvent(call(contact, 'timeout'), noopActions);
+  setShadowMode(contact, true);
+  const acted: string[] = [];
+
+  await handleCallEvent(call(contact, 'offer'), {
+    rejectCall: async () => acted.push('reject'),
+    sendWarning: async () => acted.push('warn'),
+    block: async () => acted.push('block'),
+  });
+
+  assert.deepEqual(acted, []);
+  assert.equal(getAuditLog(contact)[0].action, 'call_shadow');
 });
 
 test('SHADOW_MODE classifies as nuisance and logs call_shadow, but takes no action', async () => {

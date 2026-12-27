@@ -85,20 +85,26 @@ function makeProfilePhotos(photos = {}) {
 }
 
 function makeMonitoredContacts(initial = []) {
-  const roster = new Map(initial.map((row) => [row.contactId, { context: null, about: null, callNuisanceThreshold: null, blockBackoffMaxMs: null, ...row }]));
+  const roster = new Map(initial.map((row) => [row.contactId, { shadowMode: false, context: null, about: null, callNuisanceThreshold: null, blockBackoffMaxMs: null, ...row }]));
   return {
     list: () => Array.from(roster.values()),
     isMonitored: (contactId) => roster.has(contactId),
     get: (contactId) => roster.get(contactId),
     add: (contactId) => {
       if (!roster.has(contactId))
-        roster.set(contactId, { contactId, escalationEnabled: true, addedAt: Date.now(), context: null, about: null, callNuisanceThreshold: null, blockBackoffMaxMs: null });
+        roster.set(contactId, { contactId, escalationEnabled: true, shadowMode: false, addedAt: Date.now(), context: null, about: null, callNuisanceThreshold: null, blockBackoffMaxMs: null });
     },
     remove: (contactId) => roster.delete(contactId),
     setEscalationEnabled: (contactId, enabled) => {
       const row = roster.get(contactId);
       if (!row) return false;
       row.escalationEnabled = enabled;
+      return true;
+    },
+    setShadowMode: (contactId, enabled) => {
+      const row = roster.get(contactId);
+      if (!row) return false;
+      row.shadowMode = enabled;
       return true;
     },
     setContext: (contactId, context) => {
@@ -561,6 +567,7 @@ test('GET /api/roster returns one aggregate entry per monitored contact', async 
         id: 'alice@s.whatsapp.net',
         name: 'Alice',
         escalationEnabled: false,
+        shadowMode: false,
         context: null,
         about: null,
         paused: false,
@@ -865,6 +872,21 @@ test('POST /api/roster/:contactId/escalation toggles the flag', async () => {
     });
     assert.equal(res.status, 200);
     assert.equal(monitoredContacts.list()[0].escalationEnabled, false);
+  });
+});
+
+test('POST /api/roster/:contactId/shadow-mode changes only that switch', async () => {
+  const monitoredContacts = makeMonitoredContacts([{ contactId: 'alice@s.whatsapp.net', escalationEnabled: true, addedAt: 1 }]);
+  await withServer({ monitoredContacts }, async (base) => {
+    const res = await fetch(`${base}/api/roster/${encodeURIComponent('alice@s.whatsapp.net')}/shadow-mode`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ enabled: true }),
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { shadowMode: true });
+    assert.equal(monitoredContacts.list()[0].shadowMode, true);
+    assert.equal(monitoredContacts.list()[0].escalationEnabled, true);
   });
 });
 

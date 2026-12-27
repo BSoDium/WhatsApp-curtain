@@ -2,7 +2,7 @@ import { createLogger } from '../cli/logger.ts';
 import { generateCallWarningMessage } from '../classifier/call-warning-message.ts';
 import { getAuditLog, logMessage } from '../store/audit-log.ts';
 import { getCallState, recordUnansweredCall, recordCallStrike, recordAnsweredCall, restartUnansweredDecay } from '../store/call-strikes.ts';
-import { getEffectiveNuisanceThreshold } from '../store/monitored-contacts.ts';
+import { getEffectiveNuisanceThreshold, isInShadowMode } from '../store/monitored-contacts.ts';
 import { getRawSetting, getNumberSetting, getBoolSetting } from '../store/settings.ts';
 import { maybeBlockContact, blockOutlook, refreshStaleBlock } from './escalation.ts';
 import type { WACallEvent } from '@whiskeysockets/baileys';
@@ -92,7 +92,7 @@ function renderWarningMessage(strikeCount: number, strikeThreshold: number): str
 }
 
 function shadowModeSkip(caller: Caller, call: WACallEvent): boolean {
-  if (!getBoolSetting('SHADOW_MODE')) return false;
+  if (!isInShadowMode(caller.contactId)) return false;
   logCallEvent(caller, call, 'call_shadow');
   return true;
 }
@@ -124,7 +124,7 @@ async function handleOffer(caller: Caller, call: WACallEvent, actions: CallActio
   const threshold = getEffectiveNuisanceThreshold(contactId);
   const isNuisance = unansweredCount >= threshold;
 
-  if (getBoolSetting('SHADOW_MODE')) {
+  if (isInShadowMode(contactId)) {
     logCallEvent(caller, call, 'call_shadow', isNuisance);
     return;
   }

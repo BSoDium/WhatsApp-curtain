@@ -10,7 +10,7 @@ import { atomically } from '../store/atomically.ts';
 import { getCorrectionsByAuditLogId, undoStrikeRecordedLate } from '../store/corrections.ts';
 import { loadFeedbackExamples } from '../classifier/feedback-examples.ts';
 import { resolveUserNames } from '../classifier/user-names.ts';
-import { getMonitored } from '../store/monitored-contacts.ts';
+import { getMonitored, isInShadowMode } from '../store/monitored-contacts.ts';
 import { getRawSetting, getNumberSetting, getBoolSetting } from '../store/settings.ts';
 import { toConversationHistory } from './history.ts';
 import { maybeBlockContact, blockOutlook, refreshStaleBlock } from './escalation.ts';
@@ -106,7 +106,7 @@ function serialize<T>(contactId: string, run: () => Promise<T>): Promise<T> {
  * logged and the message is left unstruck rather than recording a strike
  * for an action that didn't actually complete.
  *
- * Shadow mode (the SHADOW_MODE setting, on by default) classifies and audit-logs every message but
+ * Shadow mode (the SHADOW_MODE setting, on by default, or the contact's own switch) classifies and audit-logs every message but
  * skips delete/warn/strike/block entirely, for watching classifier behavior
  * on real traffic before trusting it to act — see docs/roadmap.md issue #7.
  *
@@ -159,6 +159,8 @@ async function runBurst(
   const monitored = getMonitored(contactId);
   const contactContext = monitored?.context ?? undefined;
   const contactAbout = monitored?.about ?? undefined;
+  // Asked again for every message: classifying takes long enough for the switch to change meanwhile.
+  const inShadowMode = () => isInShadowMode(contactId, monitored?.shadowMode);
   const userNames = resolveUserNames(profileName());
   const reviewed = loadFeedbackExamples(contactId);
   // Same reasoning: read once so the warning text ("N strikes remain") and
@@ -188,7 +190,7 @@ async function runBurst(
 
     const onExchange = getBoolSetting('CLASSIFIER_DEBUG') ? (exchange: ClassifierExchange) => exchanges.push(exchange) : undefined;
     const classification = await classify({ message: text, sentAt: timestamp, history, contactContext, contactAbout, userNames, reviewed }, { onExchange });
-    history.push({ from: 'them', text, sentAt: timestamp, removedAs: classification.ok && classification.flagged && !getBoolSetting('SHADOW_MODE') ? classification.category : undefined });
+    history.push({ from: 'them', text, sentAt: timestamp, removedAs: classification.ok && classification.flagged && !inShadowMode() ? classification.category : undefined });
 
     if (!classification.ok) {
       logger.warn({ contactId, error: classification.error }, 'classification failed; fail-open, no action taken');
@@ -196,7 +198,7 @@ async function runBurst(
       continue;
     }
 
-    if (getBoolSetting('SHADOW_MODE')) {
+    if (inShadowMode()) {
       logIncoming(classification, 'shadow');
       continue;
     }

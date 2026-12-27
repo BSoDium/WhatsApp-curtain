@@ -92,7 +92,7 @@ export function ingestPassed(backend: DemoBackend, contactId: string, template: 
   if (!state) return;
   touch(state, at);
   if (!isModerated(state, at)) return;
-  const shadow = backend.settingBool('SHADOW_MODE');
+  const shadow = backend.isInShadowMode(state);
   log(backend, contactId, at, { message: template.message, flagged: false, category: 'none', reason: template.reason, action: shadow ? 'shadow' : 'none' });
   backend.emit('audit-log');
   backend.emit('contacts');
@@ -124,7 +124,7 @@ export function ingestFlagged(backend: DemoBackend, contactId: string, template:
   if (!isModerated(state, at)) return;
 
   const verdict = { message: template.message, flagged: true, category: template.category, reason: template.reason };
-  if (backend.settingBool('SHADOW_MODE')) {
+  if (backend.isInShadowMode(state)) {
     log(backend, contactId, at, { ...verdict, action: 'shadow' });
   } else {
     const cooldown = backend.settingNumber('STRIKE_COOLDOWN_MS');
@@ -160,7 +160,7 @@ export function ingestCall(backend: DemoBackend, contactId: string, at: number, 
   if (answered) {
     state.callUnanswered = 0;
     log(backend, contactId, outcomeAt, { message, action: 'call_answered' });
-  } else if (backend.settingBool('SHADOW_MODE')) {
+  } else if (backend.isInShadowMode(state)) {
     const nuisance = state.callUnanswered >= backend.callThreshold(state);
     state.callUnanswered++;
     state.lastUnansweredAt = at;

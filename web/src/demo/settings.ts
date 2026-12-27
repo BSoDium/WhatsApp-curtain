@@ -13,7 +13,7 @@ export const DEMO_SETTINGS: Setting[] = [
     key: 'SHADOW_MODE',
     section: 'general',
     label: 'Shadow mode',
-    description: 'A safe way to try things out: messages are checked and logged, but nothing is removed and nobody is warned or blocked.',
+    description: 'A safe way to try things out: messages are checked and logged, but nothing is removed and nobody is warned or blocked. It covers everyone. To try out one contact, use the switch on their page.',
     type: 'bool',
     default: '1',
     value: '0',

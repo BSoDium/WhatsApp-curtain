@@ -83,6 +83,7 @@ export interface ContactRecord {
 export interface MonitoredContactRecord {
   contact_id: string;
   escalation_enabled: number;
+  shadow_mode: number;
   added_at: number;
   context: string | null;
   about: string | null;

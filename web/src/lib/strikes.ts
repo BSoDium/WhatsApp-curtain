@@ -31,12 +31,13 @@ export function strikesLeft({ count, limit }: Pick<StrikeCount, 'count' | 'limit
   return Math.max(1, limit - count);
 }
 
-export type StrikeEffect = 'blocks' | 'none' | 'unmoderated' | 'blocked';
+export type StrikeEffect = 'blocks' | 'none' | 'unmoderated' | 'shadow' | 'blocked';
 
 /** What the next strikes will do to a contact, in a sentence. */
 export function strikeOutlook(messages: StrikeCount, calls: StrikeCount, effect: StrikeEffect): string {
   if (effect === 'blocked') return 'Already blocked.';
   if (effect === 'unmoderated') return 'No new ones while moderation is off.';
+  if (effect === 'shadow') return 'No new ones in shadow mode.';
   if (effect === 'none') return 'They lead to nothing while automatic blocking is off.';
   const [left, callsLeft] = [strikesLeft(messages), strikesLeft(calls)];
   return `Blocked after ${left} more for messages or ${callsLeft} more for calls.`;

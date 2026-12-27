@@ -135,6 +135,18 @@ describe('strike engine', () => {
     expect(actions).toContain('delete');
   });
 
+  it('leaves a contact with their own shadow mode alone', () => {
+    const backend = new DemoBackend(NOW);
+    backend.setSetting('SHADOW_MODE', '0');
+    const person = firstMonitored('scammer');
+    backend.setShadowMode(person.id, true);
+
+    ingestFlagged(backend, person.id, FLAGGED_INCOMING.scammer[0], NOW, createRandom(3));
+
+    expect(backend.contact(person.id)?.strikeCount).toBe(0);
+    expect(backend.auditPage(new URLSearchParams()).entries[0].action).toBe('shadow');
+  });
+
   it('changes nothing but the log in shadow mode', () => {
     const backend = new DemoBackend(NOW);
     backend.setSetting('SHADOW_MODE', '1');

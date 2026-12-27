@@ -92,6 +92,8 @@ export const corrections = sqliteTable(
 export const monitoredContacts = sqliteTable('monitored_contacts', {
   contact_id: text().primaryKey(),
   escalation_enabled: integer().notNull().default(1),
+  // Shadow mode for this contact alone. The global SHADOW_MODE setting covers everyone whatever this says.
+  shadow_mode: integer().notNull().default(0),
   added_at: integer().notNull(),
   context: text(),
   // Who they are to the user and what they were already told. Background for the model, not a rule.

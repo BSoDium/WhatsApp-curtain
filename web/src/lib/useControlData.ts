@@ -177,6 +177,24 @@ export function useControlData(initialSelectedId: string | null = null) {
     [contactName, refreshRoster],
   );
 
+  const setShadowMode = useCallback(
+    async function setShadowMode(contactId: string, enabled: boolean): Promise<void> {
+      await trackSave({
+        key: `shadow-mode:${contactId}`,
+        failureMessage: `Couldn't turn shadow mode ${enabled ? 'on' : 'off'} for ${contactName(contactId)}`,
+        run: async () => {
+          await apiFetch(`/api/roster/${encodeURIComponent(contactId)}/shadow-mode`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled }),
+          });
+          await refreshRoster();
+        },
+      });
+    },
+    [contactName, refreshRoster],
+  );
+
   // Doesn't report to the save pill, because the Save button that was pressed shows the outcome itself.
   const saveText = useCallback(
     async function saveText(contactId: string, field: 'context' | 'about', text: string): Promise<SaveResult<void>> {
@@ -276,6 +294,7 @@ export function useControlData(initialSelectedId: string | null = null) {
     runCommand,
     blockContact,
     setEscalation,
+    setShadowMode,
     setContext,
     setAbout,
     setCallNuisanceThreshold,
