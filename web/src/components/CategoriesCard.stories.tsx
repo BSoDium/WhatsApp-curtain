@@ -42,6 +42,21 @@ export const TwoCategoriesWide: Story = {
   parameters: { wide: true },
 };
 
+export const NarrowPhone: Story = {
+  args: SpellingsMerged.args,
+  decorators: [
+    (Story) => (
+      <div className="w-75">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export const LongNamesAndLargeCounts: Story = {
+  args: { byCategory: [{ category: 'persistent_unwanted_contact_after_refusal', count: 48210 }, { category: 'harassment', count: 12904 }, { category: 'scam', count: 3 }] },
+};
+
 export const OneCategory: Story = {
   args: { byCategory: [{ category: 'spam', count: 3 }] },
 };

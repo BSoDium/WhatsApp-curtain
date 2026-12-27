@@ -33,7 +33,7 @@ export function PushAlertsRow({ status, saveFailed, setEnabled }: PushAlertsRowP
   return (
     <SettingRow
       title={TITLE}
-      description="A notification on this device when WhatsApp stops being moderated and when it is back. Turning it on sends a test."
+      description="A notification on this device when WhatsApp stops being moderated and when it is back, and for the weekly recap. Turning it on sends a test."
       control={
         <div role="group" aria-label={TITLE} aria-describedby={obstacle ? noteId : undefined}>
           <GlassSwitch label={TITLE} checked={status === 'on'} disabled={obstacle !== undefined} onCheckedChange={setEnabled} />

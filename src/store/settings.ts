@@ -5,6 +5,7 @@ import { getOrm } from './db.ts';
 import { emitControlEvent } from './events.ts';
 import { excluded } from './excluded.ts';
 import { settings } from './schema.ts';
+import { isTimeZone, WEEKDAYS } from '../recap/calendar.ts';
 import type { SettingRecord } from '../types.ts';
 
 const logger = createLogger('settings');
@@ -37,6 +38,8 @@ export interface SettingDef {
   options?: readonly string[];
   // 'string' types only: never sent back to the browser, only a mask saying a value is set.
   secret?: boolean;
+  // 'string' types only: an IANA time zone, or blank for the server's own.
+  timeZone?: boolean;
 }
 
 export const SECRET_MASK = '••••••••';
@@ -434,10 +437,36 @@ export const SETTINGS: readonly SettingDef[] = [
     required: true,
   },
   {
+    key: 'WEEKLY_RECAP',
+    section: 'general',
+    label: 'Weekly recap',
+    description: 'A notification once a week with how many messages were hidden, and why. Tap it to see the whole week.',
+    type: 'bool',
+    default: '0',
+  },
+  {
+    key: 'WEEKLY_RECAP_DAY',
+    section: 'general',
+    label: 'Recap day',
+    description: 'It arrives at 9 in the morning and covers the seven days before.',
+    type: 'string',
+    default: 'monday',
+    options: WEEKDAYS,
+  },
+  {
+    key: 'WEEKLY_RECAP_TIME_ZONE',
+    section: 'general',
+    label: 'Recap time zone',
+    description: 'Taken from the browser that turned the recap on.',
+    type: 'string',
+    default: '',
+    timeZone: true,
+  },
+  {
     key: 'ALERT_NTFY_URL',
     section: 'general',
     label: 'Alerts through ntfy',
-    description: 'The address of an ntfy topic, to be notified when WhatsApp stops being moderated and when it is back. It holds no message or contact details, but pick a topic name nobody could guess. Saving sends a test.',
+    description: 'The address of an ntfy topic, to be notified when WhatsApp stops being moderated and when it is back, and to get the weekly recap. It holds no message or contact details, but pick a topic name nobody could guess. Saving sends a test.',
     type: 'string',
     default: '',
   },
@@ -449,6 +478,7 @@ function validateValue(def: SettingDef, raw: string): string | undefined {
   if (def.type === 'string') {
     if (def.required && raw.trim() === '') return `${def.label} must not be empty`;
     if (def.options && !def.options.includes(raw)) return `${def.label} must be one of: ${def.options.join(', ')}`;
+    if (def.timeZone && raw !== '' && !isTimeZone(raw)) return `${def.label} must be a time zone such as Europe/Paris`;
     return undefined;
   }
   if (def.type === 'bool') {
@@ -482,6 +512,11 @@ function readRow(key: string): SettingRecord | undefined {
  */
 export function getRawValue(key: string): string | undefined {
   return readRow(key)?.value;
+}
+
+/** When a setting was last saved, or first given its default. */
+export function getSettingChangedAt(key: string): number {
+  return readRow(key)?.updated_at ?? 0;
 }
 
 export function setRawValue(key: string, value: string): void {

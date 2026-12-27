@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { numbersOf } from '@/lib/contact';
-import { FIXTURE_AUDIT_LOG, FIXTURE_FEEDBACK_UNDONE, FIXTURE_CONTACTS, FIXTURE_ROSTER, FIXTURE_RULE_SUGGESTION, FIXTURE_SETTINGS, FIXTURE_STATS, FIXTURE_STATUS, FIXTURE_USER, FIXTURE_TRACE } from '@/lib/fixtures';
+import { FIXTURE_AUDIT_LOG, FIXTURE_FEEDBACK_UNDONE, FIXTURE_CONTACTS, FIXTURE_RECAP, FIXTURE_ROSTER, FIXTURE_RULE_SUGGESTION, FIXTURE_SETTINGS, FIXTURE_STATS, FIXTURE_STATUS, FIXTURE_USER, FIXTURE_TRACE } from '@/lib/fixtures';
 import type { RosterEntry } from '@/lib/types';
 import { withMockApi, type MockRoute } from '../.storybook/withMockApi';
 import { PUSH_ROUTES, withMockPush } from '../.storybook/withMockPush';
@@ -108,6 +108,7 @@ function controlDataRoutes(initialRoster: RosterEntry[]): MockRoute[] {
     { match: '/api/meta', body: { authRequired: true, user: FIXTURE_USER } },
     { match: '/api/status', body: FIXTURE_STATUS },
     { match: '/api/stats', body: FIXTURE_STATS },
+    { match: '/api/recap', body: FIXTURE_RECAP },
     { match: '/api/ollama/models', body: { models: [{ name: 'llama3.2:3b', sizeBytes: 2019393189 }] } },
     { match: '/api/llm/models', body: { models: [{ name: 'auto', sizeBytes: null }, { name: 'gpt-oss-120b', sizeBytes: null }] } },
     {

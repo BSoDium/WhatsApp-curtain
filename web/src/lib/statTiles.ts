@@ -3,12 +3,15 @@ import type { Stats } from './types';
 
 export type StatKey = 'monitoredCount' | 'activeBlocks' | 'totalFlaggedDeleted' | 'totalWarningsSent' | 'totalClassifierErrors' | 'totalLogged';
 
-export interface StatTileDef {
-  key: StatKey;
+export interface TileLook {
   label: string;
   icon: LucideIcon;
   // Tints the tile once its value is above zero. Errors are the only red one — a deletion is the system working as intended, a block or a warning is worth a glance, and the monitored roster is the app's own highlight colour.
   tone?: 'highlight' | 'warning' | 'destructive';
+}
+
+export interface StatTileDef extends TileLook {
+  key: StatKey;
 }
 
 export const STAT_TILES: Record<StatKey, StatTileDef> = {

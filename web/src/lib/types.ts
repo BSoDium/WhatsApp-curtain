@@ -82,6 +82,27 @@ export interface Stats {
   byCategory: { category: string; count: number }[];
 }
 
+// Matches GET /api/recap, see WeekRecap in src/recap/week-recap.ts. Days are calendar days, YYYY-MM-DD.
+export interface WeekRecap {
+  start: string;
+  end: string;
+  inProgress: boolean;
+  previousWeek: string | null;
+  nextWeek: string | null;
+  // Nothing was really removed, so `hidden` counts what shadow mode would have.
+  shadow: boolean;
+  hidden: number;
+  hiddenWeekBefore: number | null;
+  days: { date: string; count: number }[];
+  byCategory: Stats['byCategory'];
+  contacts: { id: string; name: string; count: number }[];
+  checked: number;
+  unchecked: number;
+  warnings: number;
+  blocks: number;
+  nuisanceCalls: number;
+}
+
 // Matches every action moderation-pipeline.ts/call-pipeline.ts's logMessage() can record.
 export type AuditAction =
   | 'none'
