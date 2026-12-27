@@ -15,8 +15,8 @@ function withValues(values: Record<string, string>) {
 
 describe('layOutSettings', () => {
   it('shows every setting exactly once when all of them have an effect', () => {
-    const settings = withValues({ LLM_PROVIDER: 'openai', LLM_FALLBACK: '1', BLOCK_BACKOFF: '1' });
-    const expected = settings.map(({ key }) => key).filter((key) => key !== 'BLOCK_DURATION_MS' && key !== 'LLM_BACKUP_MODELS');
+    const settings = withValues({ LLM_PROVIDER: 'openai', LLM_FALLBACK: '1', BLOCK_BACKOFF: '1', WEEKLY_RECAP: '1' });
+    const expected = settings.map(({ key }) => key).filter((key) => key !== 'BLOCK_DURATION_MS' && key !== 'LLM_BACKUP_MODELS' && key !== 'WEEKLY_RECAP_TIME_ZONE');
     expect([...keysAt('settings', settings), ...keysAt('more', settings)].sort()).toEqual(expected.sort());
   });
 
@@ -48,7 +48,7 @@ describe('layOutSettings', () => {
 
 describe('outlineSettings', () => {
   it('has as many groups and rows as the page with its default settings', () => {
-    const rows = layOutSettings(withValues({ LLM_PROVIDER: 'ollama', BLOCK_BACKOFF: '0' })).map((groups) => groups.map(({ settings, more, deviceRows }) => deviceRows + settings.length + Math.min(more.length, 1)));
+    const rows = layOutSettings(withValues({ LLM_PROVIDER: 'ollama', BLOCK_BACKOFF: '0', WEEKLY_RECAP: '0' })).map((groups) => groups.map(({ settings, more, deviceRows }) => deviceRows + settings.length + Math.min(more.length, 1)));
     expect(outlineSettings()).toEqual(rows);
   });
 });

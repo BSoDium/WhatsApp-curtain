@@ -17,6 +17,7 @@ import { StrikeSteps } from './StrikeSteps';
 import { PushAlertsRow } from './PushAlertsRow';
 import { ModelSelect } from './ModelSelect';
 import { ModelChain } from './ModelChain';
+import { GlassSelect } from './GlassSelect';
 import { SegmentedChoice } from './SegmentedChoice';
 import { MissingModelHint } from './MissingModelHint';
 import { getGlassEngine } from '@/components/liquid-glass/engine';
@@ -64,6 +65,14 @@ const OPTION_LABELS: Record<string, string> = {
   openai: 'Online service',
 };
 
+const RECAP_SWITCH_KEY = 'WEEKLY_RECAP';
+const RECAP_DAY_KEY = 'WEEKLY_RECAP_DAY';
+const RECAP_TIME_ZONE_KEY = 'WEEKLY_RECAP_TIME_ZONE';
+
+function capitalized(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 // The server only sends a mask for a secret, and typing after a mask would save the mask as part of the key, so its field starts empty.
 function editableValue(setting: Setting, value: string): string {
   return setting.secret ? '' : value;
@@ -81,10 +90,12 @@ interface SettingItemProps {
   pending: boolean;
   modelLists: Record<'ollama' | 'api', ModelList>;
   firstBlock: FirstBlock;
+  // Alerts could be shown on this device, but are off.
+  alertsOffHere: boolean;
   onSave: (setting: Setting, value: string) => Promise<boolean>;
 }
 
-interface SettingFieldProps extends Omit<SettingItemProps, 'firstBlock'> {
+interface SettingFieldProps extends Omit<SettingItemProps, 'firstBlock' | 'alertsOffHere'> {
   invalid: boolean;
   noteId: string;
   onValidationChange: (error: string | undefined) => void;
@@ -119,6 +130,22 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
           const next = checked ? '1' : '0';
           setDraft(next);
           return commit(next);
+        }}
+      />
+    );
+  }
+
+  if (setting.key === RECAP_DAY_KEY) {
+    return (
+      <GlassSelect
+        label={setting.label}
+        value={draft}
+        options={(setting.options ?? []).map((option) => ({ value: option, label: capitalized(option) }))}
+        disabled={pending}
+        className="w-34"
+        onValueChange={(next) => {
+          setDraft(next);
+          commit(next);
         }}
       />
     );
@@ -230,7 +257,7 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
   );
 }
 
-function SettingItem({ setting, pending, modelLists, firstBlock, onSave }: SettingItemProps) {
+function SettingItem({ setting, pending, modelLists, firstBlock, alertsOffHere, onSave }: SettingItemProps) {
   const [validationError, setValidationError] = useState<string | undefined>(undefined);
   const saveFailure = useSaveFailure(settingSaveKey(setting.key));
   const noteId = `${setting.key}-note`;
@@ -250,6 +277,7 @@ function SettingItem({ setting, pending, modelLists, firstBlock, onSave }: Setti
         </FieldNote>
       );
     }
+    if (setting.key === RECAP_SWITCH_KEY && setting.value === '1' && alertsOffHere) return <FieldNote tone="caution">To get it on this device, turn on its alerts above.</FieldNote>;
     if (setting.key === SHADOW_MODE_KEY && setting.value === '1') return <FieldNote tone="caution">No messages are being moderated.</FieldNote>;
     return undefined;
   }
@@ -265,8 +293,8 @@ function SettingItem({ setting, pending, modelLists, firstBlock, onSave }: Setti
       onValidationChange={setValidationError}
     />
   );
-  const fullWidth = setting.options !== undefined;
-  const isTextField = setting.type === 'string' && !fullWidth && !(MODEL_SETTINGS[setting.key] && (modelLists.ollama.models || modelLists.ollama.loading));
+  const fullWidth = setting.options !== undefined && setting.key !== RECAP_DAY_KEY;
+  const isTextField = setting.type === 'string' && !setting.options && !(MODEL_SETTINGS[setting.key] && (modelLists.ollama.models || modelLists.ollama.loading));
 
   return (
     <SettingRow
@@ -334,11 +362,20 @@ export function SettingsPanel({ isDesktop, ghosted = false }: SettingsPanelProps
   const pushAlerts = usePushAlerts();
   const glass = useGlassState();
 
+  // The server's own clock usually runs in UTC, so the recap needs to know where 9 in the morning is.
+  async function saveSetting(setting: Setting, value: string): Promise<boolean> {
+    const zone = settings.find(({ key }) => key === RECAP_TIME_ZONE_KEY);
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const aboutRecap = setting.key === RECAP_SWITCH_KEY || setting.key === RECAP_DAY_KEY;
+    if (aboutRecap && zone && zone.value !== here && !(await save(zone, here))) return false;
+    return save(setting, value);
+  }
+
   function renderItem(setting: Setting) {
     if (setting.key === 'LLM_MODEL') {
       return <ModelChainItem key={setting.key} setting={setting} models={modelChain.models} list={modelLists.api} hasAddress={usesApi} fallsBack={valueOf('LLM_FALLBACK') === '1'} onChange={modelChain.change} />;
     }
-    return <SettingItem key={setting.key} setting={withSharedLimit(setting, modelChain.models.length)} pending={pendingKeys.has(setting.key)} modelLists={modelLists} firstBlock={firstBlock} onSave={save} />;
+    return <SettingItem key={setting.key} setting={withSharedLimit(setting, modelChain.models.length)} pending={pendingKeys.has(setting.key)} modelLists={modelLists} firstBlock={firstBlock} alertsOffHere={pushAlerts.status === 'off'} onSave={saveSetting} />;
   }
 
   function renderGroup({ title, settings: mainSettings, more, moreAbout }: SettingsGroup) {

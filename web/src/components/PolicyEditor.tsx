@@ -35,7 +35,7 @@ export function PolicyEditor({ isDesktop, ghosted = false, draft, onDraftChange,
     <Page label="Moderation policy" isDesktop={isDesktop}>
       {error && <ErrorBanner error={{ title: "Couldn't load the policy", description: error, retry: refresh }} />}
       <GhostSwap ghosted={ghosted} ready={!loading} ghost={<PolicyGhost />}>
-        <div className="grid items-start gap-6 @5xl:grid-cols-[minmax(0,52.5rem)_minmax(22rem,1fr)]">
+        <div className="grid animate-in items-start gap-6 duration-200 fade-in-0 @5xl:grid-cols-[minmax(0,52.5rem)_minmax(22rem,1fr)]">
           <div className="flex flex-col gap-6">
             <Textarea
               aria-label="Moderation policy"

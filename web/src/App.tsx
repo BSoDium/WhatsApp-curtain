@@ -14,8 +14,10 @@ import { browsingListPane, detailPaneTarget, isWideViewport, listPaneTarget, PAN
 import { useAppUpdate } from '@/lib/useAppUpdate';
 import { useAnimatePanes } from '@/lib/useAnimatePanes';
 import { useJustChanged } from '@/lib/useJustChanged';
+import { usePageArrival } from '@/lib/usePageArrival';
 import { EMPHASIZED_DECELERATE_EASE, PANE_MOVE_S, TITLE_BAR_MORPH } from '@/lib/paneMotion';
 import { titleBarRowInsets, titleBarRowTop, type TitleBarArea } from '@/lib/titleBar';
+import { useRecapNotification } from '@/lib/useRecapNotification';
 import { useMeta } from '@/lib/useMeta';
 import { useShadowMode } from '@/lib/useShadowMode';
 import { testNewDevice } from '@/lib/solidGlass';
@@ -31,12 +33,14 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { ContactList } from '@/components/ContactList';
 import { BottomEdgeFade } from '@/components/BottomEdgeFade';
 import { ContactDetailPanel, type ContactDetailPanelHandle } from '@/components/ContactDetailPanel';
+import { InstallSuggestion } from '@/components/InstallSuggestion';
 import { OverviewStats } from '@/components/OverviewStats';
 import { ActivityPanel } from '@/components/ActivityPanel';
 import { DiagnosticsPopover } from '@/components/DiagnosticsPopover';
 import { SignedInUserSkeleton } from '@/components/SignedInUser';
 import { PanelToolbar } from '@/components/PanelToolbar';
 import { PHONE_TITLE_BAR_PX, PhoneTitleBar } from '@/components/PhoneTitleBar';
+import { RecapPanel } from '@/components/RecapPanel';
 import { PolicyEditor } from '@/components/PolicyEditor';
 import { SaveStatus } from '@/components/SaveStatus';
 import { SaveToast } from '@/components/SaveToast';
@@ -68,6 +72,8 @@ const GHOSTS_MS = 400;
 const ROW_MORPH = cn(TITLE_BAR_MORPH, 'in-data-title-bar-switching:transition-[margin-bottom]');
 const TITLE_BAR_OFFSET_MORPH = `margin-top ${PANE_MOVE_S}s cubic-bezier(${EMPHASIZED_DECELERATE_EASE.join()}), padding-top ${PANE_MOVE_S}s cubic-bezier(${EMPHASIZED_DECELERATE_EASE.join()})`;
 const INSTANT_TRANSITION = { duration: 0 };
+// How the contents of every page come in.
+const PAGE_FADE_IN = 'animate-in duration-200 fade-in-0';
 
 type PageName = PanelName | 'contacts';
 
@@ -76,6 +82,7 @@ const PAGE_HEADINGS: Record<PageName, { title: string; description: string }> = 
   settings: { title: 'Settings', description: 'Changes are saved automatically.' },
   policy: { title: 'Moderation policy', description: "The rules every message is judged against. Exceptions for one person go on that contact's page." },
   activity: { title: 'Moderation activity', description: 'Every message this app has classified, warned about or deleted.' },
+  recap: { title: 'Weekly recap', description: 'What was hidden in one week, why, and who sent it.' },
 };
 // One word and one line each: a large title that wraps, or a page that starts lower than the last one, is what makes a phone header look unplanned.
 const PHONE_HEADINGS: typeof PAGE_HEADINGS = {
@@ -83,6 +90,7 @@ const PHONE_HEADINGS: typeof PAGE_HEADINGS = {
   settings: { title: 'Settings', description: 'Changes are saved automatically.' },
   policy: { title: 'Policy', description: 'The rules every message is judged by.' },
   activity: { title: 'Activity', description: 'Every message the app has checked.' },
+  recap: { title: 'Weekly recap', description: 'What was hidden, and who sent it.' },
 };
 
 const NO_INSETS = { left: 0, right: 0 };
@@ -130,6 +138,7 @@ function App() {
   const { stats, error: statsError, refresh: refreshStats } = useStats();
   const [openPanel, setOpenPanelState] = useState<PanelName | null>(initialUrlState.openPanel);
   const [activityContactId, setActivityContactId] = useState<string | null>(initialUrlState.activityContactId);
+  const [recapWeek, setRecapWeek] = useState<string | null>(initialUrlState.recapWeek);
   // Bumped on every request for the Activity page, so it remounts with that request's contact filter.
   const [activitySeq, setActivitySeq] = useState(0);
   const [policyDraft, setPolicyDraft] = useState<string | null>(null);
@@ -176,7 +185,7 @@ function App() {
 
   // Closing steps back in history when that is where the user came from, so the in-page arrow and the browser's back button behave the same.
   function navigateToContact(nextId: string | null) {
-    const closingToPrevious = nextId === null && popUrlStateIfPrevious(toUrlState(null, openPanel, activityContactId));
+    const closingToPrevious = nextId === null && popUrlStateIfPrevious({ ...currentUrl, contactId: null });
     if (!closingToPrevious) setSelectedId(nextId);
   }
 
@@ -239,6 +248,13 @@ function App() {
   const paneClosing = isDesktop && paneBesidePage && !panelOpen;
   const ghosted = useJustChanged(panelOpen, GHOSTS_MS) && paneClosing;
 
+  // The other pages fade in as they mount. This one was only hidden, so it has to be told.
+  const arrival = usePageArrival(openPanel, isDesktop && panelOpen);
+  const backOnContacts = openPanel === null && arrival.from !== undefined;
+  // Activity has the same tiles in the same place.
+  const tilesReturn = backOnContacts && arrival.from !== 'activity';
+  const headingFadesIn = openPanel === null ? backOnContacts && arrival.withContact : paneClosing;
+
   const listPaneRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   // `--fade` lives on the sticky block, not the scroller: a custom property is inherited, so setting it higher up restyles every contact row on each frame.
@@ -298,7 +314,8 @@ function App() {
     if (isDesktop) stickyRef.current?.style.removeProperty('--fade');
   }, [isDesktop]);
 
-  function showPanel(panel: PanelName, contactId: string | null = null) {
+  function showPanel(panel: PanelName, contactId: string | null = null, week: string | null = null) {
+    if (panel === 'recap') setRecapWeek(week);
     if (panel === 'activity') {
       setActivitySeq((prev) => prev + 1);
       setActivityContactId(contactId);
@@ -306,22 +323,30 @@ function App() {
     setOpenPanel(panel);
   }
 
+  useRecapNotification((week) => showPanel('recap', null, week));
+
+  // Every week as a back stop would make the way back to Activity as long as the look around.
+  function stepToWeek(week: string) {
+    replaceNextUrlWrite.current = true;
+    setRecapWeek(week);
+  }
+
   function closePanel() {
-    if (!popUrlStateIfPrevious(toUrlState(selectedId, null, null))) setOpenPanel(null);
+    if (!popUrlStateIfPrevious(toUrlState({ ...currentUrl, openPanel: null }))) setOpenPanel(null);
   }
 
   // One identity each, so the memoized list sits out the renders a page switch causes.
   const selectContact = useStableCallback(requestSelectContact);
   const viewHistory = useStableCallback((contactId: string) => showPanel('activity', contactId));
 
-  const currentUrl = toUrlState(selectedId, openPanel, activityContactId);
+  const currentUrl = toUrlState({ contactId: selectedId, openPanel, activityContactId, recapWeek });
 
   function applyUrlState(target: UrlState) {
     setSelectedId(target.contactId);
     if (target.openPanel === null) {
       setOpenPanel(null);
     } else if (!sameUrlState(target, { ...currentUrl, contactId: target.contactId })) {
-      showPanel(target.openPanel, target.activityContactId);
+      showPanel(target.openPanel, target.activityContactId, target.recapWeek);
     }
   }
 
@@ -331,9 +356,9 @@ function App() {
     const replace = urlWriteCount.current === 0 || replaceNextUrlWrite.current;
     urlWriteCount.current += 1;
     replaceNextUrlWrite.current = false;
-    writeUrlState(toUrlState(selectedId, openPanel, activityContactId), replace ? 'replace' : 'push');
+    writeUrlState(toUrlState({ contactId: selectedId, openPanel, activityContactId, recapWeek }), replace ? 'replace' : 'push');
     lastHistoryIndex.current = historyIndex();
-  }, [selectedId, openPanel, activityContactId]);
+  }, [selectedId, openPanel, activityContactId, recapWeek]);
 
   // The browser's back/forward buttons: re-derive state from the URL the entry carries. An Effect Event, so it always sees the latest state without re-subscribing every render.
   const handlePopState = useEffectEvent(() => {
@@ -430,7 +455,7 @@ function App() {
                   ref={titleRef}
                   className={cn(
                     'col-start-1 row-start-1 min-w-0 truncate text-[2.125rem] leading-tight font-bold tracking-tight lg:col-span-2 lg:row-start-2 lg:mb-1 lg:text-2xl lg:font-semibold lg:tracking-normal',
-                    paneClosing && openPanel !== null && 'animate-in duration-200 fade-in-0',
+                    headingFadesIn && PAGE_FADE_IN,
                   )}
                 >
                   {heading.title}
@@ -439,6 +464,7 @@ function App() {
                   className={cn(
                     'col-span-2 col-start-1 row-start-2 text-[0.9375rem] leading-snug text-muted-foreground lg:row-start-3 lg:text-base lg:leading-relaxed',
                     isWide && openPanel === null && 'max-w-[35.5rem]',
+                    openPanel === null && headingFadesIn && PAGE_FADE_IN,
                     openPanel !== null && 'lg:w-[calc(var(--page-width)-4rem)] transition-opacity duration-250',
                     // Too long for the narrow page, and with the ghosts it would be the only text there.
                     openPanel !== null && ghosted && 'opacity-0 duration-0',
@@ -457,7 +483,7 @@ function App() {
                   </motion.div>
                 )}
                 {/* Takes what the description leaves, up to the width of the tab bar above it. */}
-                {isWide && <div ref={setSearchSlot} hidden={openPanel !== null} className="absolute right-0 bottom-0 w-[clamp(15rem,100cqw-36rem,28rem)]" />}
+                {isWide && <div ref={setSearchSlot} hidden={openPanel !== null} className={cn('absolute right-0 bottom-0 w-[clamp(15rem,100cqw-36rem,28rem)]', backOnContacts && PAGE_FADE_IN)} />}
               </div>
               {/* Remounted by each page, so a banner that doesn't belong on it is simply not there, rather than folding away after the page has changed. */}
               <AnimatePresence key={openPanel ?? 'contacts'} initial={false}>
@@ -489,30 +515,35 @@ function App() {
                 inert={openPanel !== null}
                 className={cn('px-4 lg:absolute lg:inset-0 lg:flex lg:flex-col lg:px-8', openPanel && 'max-lg:hidden lg:opacity-0', openPanel && paneClosing && 'transition-opacity duration-150')}
               >
-                <div ref={overviewRef} className="flex-none pb-4">
+                <div ref={overviewRef} className={cn('flex-none pb-4', tilesReturn && PAGE_FADE_IN)}>
                   <OverviewStats stats={stats} error={statsError} onRetry={refreshStats} />
                 </div>
-                <ContactList
-                  contacts={contacts}
-                  roster={roster}
-                  strikeLimits={strikeLimits}
-                  selectedId={selectedId}
-                  onSelect={selectContact}
-                  onToggle={setMonitored}
-                  onViewHistory={viewHistory}
-                  onBlock={blockContact}
-                  onUnblock={unblockContact}
-                  initialLoadComplete={initialLoadComplete}
-                  scrollerRef={listPaneRef}
-                  stickyRef={stickyRef}
-                  isDesktop={isDesktop}
-                  columns={isWide}
-                  searchSlot={searchSlot}
-                />
+                <div className={cn('flex flex-col lg:min-h-0 lg:flex-1', backOnContacts && PAGE_FADE_IN)}>
+                  <ContactList
+                    contacts={contacts}
+                    roster={roster}
+                    strikeLimits={strikeLimits}
+                    selectedId={selectedId}
+                    onSelect={selectContact}
+                    onToggle={setMonitored}
+                    onViewHistory={viewHistory}
+                    onBlock={blockContact}
+                    onUnblock={unblockContact}
+                    initialLoadComplete={initialLoadComplete}
+                    scrollerRef={listPaneRef}
+                    stickyRef={stickyRef}
+                    isDesktop={isDesktop}
+                    columns={isWide}
+                    searchSlot={searchSlot}
+                  />
+                </div>
               </div>
               {openPanel === 'settings' && <SettingsPanel isDesktop={isDesktop} ghosted={ghosted} />}
               {openPanel === 'policy' && <PolicyEditor isDesktop={isDesktop} ghosted={ghosted} draft={policyDraft} onDraftChange={setPolicyDraft} contactName={contactName} />}
-              {openPanel === 'activity' && <ActivityPanel key={activitySeq} isDesktop={isDesktop} ghosted={ghosted} initialContactId={activityContactId} contacts={contacts} stats={stats} statsError={statsError} onRefreshStats={refreshStats} />}
+              {openPanel === 'activity' && <ActivityPanel key={activitySeq} isDesktop={isDesktop} ghosted={ghosted} initialContactId={activityContactId} contacts={contacts} stats={stats} statsError={statsError} onRefreshStats={refreshStats} onOpenRecap={() => showPanel('recap')} />}
+              {openPanel === 'recap' && (
+                <RecapPanel isDesktop={isDesktop} ghosted={ghosted} week={recapWeek} onWeekChange={stepToWeek} contacts={contacts} onViewHistory={viewHistory} onViewAll={() => showPanel('activity')} />
+              )}
             </div>
             <div aria-hidden="true" className="h-(--keyboard-height) flex-none lg:hidden" />
           </motion.section>
@@ -578,6 +609,8 @@ function App() {
         </motion.section>
 
         <SaveStatus state={saveFeedbackState} updateAvailable={updateAvailable} />
+
+        <InstallSuggestion calm={initialDataSettled && initialLoadComplete && !outage && openPanel === null && selectedId === null} />
 
         <UnsavedChangesDialog
           open={pendingSelection !== undefined}

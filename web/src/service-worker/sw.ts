@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { isGatewayStatus } from '../lib/serverReachability';
-import { outageNotification } from './outageNotification';
+import { recapMessage, recapPath, recapWeekFrom } from '../lib/recapMessage';
+import { pushNotification } from './pushNotification';
 import { renewSubscription } from './renewSubscription';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -54,10 +55,14 @@ async function respondWithFile(request: Request): Promise<Response> {
   return (await caches.match(request, { cacheName: CACHE_NAME })) ?? fetch(request);
 }
 
-async function openApp(): Promise<void> {
+async function openApp(recapWeek: string | null): Promise<void> {
   const [open] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  if (open) await open.focus();
-  else await self.clients.openWindow(PAGE);
+  if (!open) {
+    await self.clients.openWindow(recapWeek ? recapPath(recapWeek) : PAGE);
+    return;
+  }
+  if (recapWeek) open.postMessage(recapMessage(recapWeek));
+  await open.focus();
 }
 
 self.addEventListener('install', (event) => event.waitUntil(precache()));
@@ -73,13 +78,13 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  const { title, options } = outageNotification(event.data?.text());
+  const { title, options } = pushNotification(event.data?.text());
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(openApp());
+  event.waitUntil(openApp(recapWeekFrom(event.notification.data)));
 });
 
 self.addEventListener('pushsubscriptionchange', (event) => event.waitUntil(renewSubscription(self.registration.pushManager, event.oldSubscription?.endpoint)));

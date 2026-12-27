@@ -39,3 +39,31 @@ export function ringSlicePath({ center, outerRadius, innerRadius, startAngle, en
     'Z',
   ].join('');
 }
+
+/**
+ * Where each slice starts and ends, clockwise from the top, with `gapAngle` between them. A share too small to see gets
+ * `minAngle`, taken from the larger slices in proportion, so that no slice ever runs into the next one.
+ */
+export function sliceAngles(shares: number[], gapAngle: number, minAngle: number): { startAngle: number; endAngle: number }[] {
+  const room = 2 * Math.PI - shares.length * gapAngle;
+  const raised = new Set<number>();
+  const widthOfRest = () => {
+    const rest = shares.reduce((sum, share, index) => (raised.has(index) ? sum : sum + share), 0);
+    return (share: number) => (share / rest) * (room - raised.size * minAngle);
+  };
+  let widthOf = widthOfRest();
+  const findTooSmall = () => shares.findIndex((share, index) => !raised.has(index) && widthOf(share) < minAngle);
+  // Raising one slice narrows the others, which can bring another below the minimum.
+  for (let index = findTooSmall(); index !== -1; index = findTooSmall()) {
+    raised.add(index);
+    widthOf = widthOfRest();
+  }
+
+  let next = gapAngle / 2;
+  return shares.map((share, index) => {
+    const startAngle = next;
+    const endAngle = startAngle + (raised.has(index) ? minAngle : widthOf(share));
+    next = endAngle + gapAngle;
+    return { startAngle, endAngle };
+  });
+}

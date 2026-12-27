@@ -47,7 +47,8 @@ const ICON_SIZES = {
 
 export function PanelToolbar({ placement, morphing = false, openPanel, onSelect }: PanelToolbarProps) {
   const solid = useSolidGlass();
-  const selected = openPanel ?? CONTACTS;
+  // The recap is reached from Activity, whose tab then leads back to it.
+  const selected = openPanel === 'recap' ? 'activity' : (openPanel ?? CONTACTS);
   const [barRef, barSize] = useElementSize();
   const [lensWidth, setLensWidth] = useState(barSize?.width);
   // Each new width sends the lens to its tab again, which would be a flight on every frame of a change of size.
@@ -76,7 +77,7 @@ export function PanelToolbar({ placement, morphing = false, openPanel, onSelect 
                 if (name !== selected) keepLensDown(event.pointerId);
               }}
               onClick={() => {
-                if (name === selected) return;
+                if (name === (openPanel ?? CONTACTS)) return;
                 onSelect(name === CONTACTS ? null : name);
               }}
             >

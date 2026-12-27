@@ -61,14 +61,17 @@ const COLUMNS: GroupPlan[][] = [
       more: ['WARNING_MESSAGE', 'WARNING_MODEL', 'WARNING_TIMEOUT_MS', 'WARNING_MAX_LENGTH', 'WARNING_MAX_TOKENS', 'WARNING_TEMPERATURE', 'WARNING_REPEAT_PENALTY'],
       moreAbout: 'The backup text, and how the model writes.',
     },
-    { title: NOTIFICATIONS_TITLE, main: [], more: ['ALERT_NTFY_URL'], moreAbout: 'Alerts through the ntfy app.' },
+    { title: NOTIFICATIONS_TITLE, main: ['WEEKLY_RECAP', 'WEEKLY_RECAP_DAY'], more: ['ALERT_NTFY_URL'], moreAbout: 'Alerts through the ntfy app.' },
     { title: APPEARANCE_TITLE, main: [], more: [], moreAbout: '', deviceRows: 1 },
   ],
 ];
 
 // Edited as one list with LLM_MODEL, so it has no row of its own.
 const MODEL_BACKUPS = 'LLM_BACKUP_MODELS';
-const PLACED = new Set([MODEL_BACKUPS, ...COLUMNS.flat().flatMap(({ main, more }) => [...main, ...more])]);
+// Saved from the browser along with the other recap settings.
+const RECAP_TIME_ZONE = 'WEEKLY_RECAP_TIME_ZONE';
+const WITHOUT_ROW = [MODEL_BACKUPS, RECAP_TIME_ZONE];
+const PLACED = new Set([...WITHOUT_ROW, ...COLUMNS.flat().flatMap(({ main, more }) => [...main, ...more])]);
 
 /** Sorts the settings by subject, each with what most people need and a second level, leaving out those that currently have no effect. A setting without a place ends up in a last group of its own. */
 export function layOutSettings(settings: Setting[]): SettingsGroup[][] {
@@ -79,6 +82,7 @@ export function layOutSettings(settings: Setting[]): SettingsGroup[][] {
 
   function isRelevant(key: string): boolean {
     if (API_SETTINGS.includes(key)) return usesApi;
+    if (key === 'WEEKLY_RECAP_DAY') return byKey.get('WEEKLY_RECAP')?.value === '1';
     if (key === 'OLLAMA_MODEL') return usesLocalModel;
     if (GROWING_BLOCK_SETTINGS.includes(key)) return blocksGrow;
     return key !== 'BLOCK_DURATION_MS' || !blocksGrow;

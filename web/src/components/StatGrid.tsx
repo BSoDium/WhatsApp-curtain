@@ -8,7 +8,7 @@ const SHARED_KEYS: StatKey[] = ['monitoredCount', 'activeBlocks', 'totalFlaggedD
 /** The tiles that the Contacts and Activity pages have in common. */
 export function StatGrid({ stats }: { stats: Stats | null }) {
   return (
-    <dl className="grid grid-cols-2 gap-2 @xl:grid-cols-4 @xl:gap-3" aria-busy={!stats}>
+    <dl className="grid grid-cols-2 gap-2 @xl:grid-cols-4 @xl:gap-3 min-[1400px]:gap-5!" aria-busy={!stats}>
       {SHARED_KEYS.map((key) => (
         <StatTile key={key} def={STAT_TILES[key]} value={stats && tileValue(stats, key)} shared />
       ))}
