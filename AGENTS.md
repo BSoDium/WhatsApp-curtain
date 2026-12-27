@@ -78,7 +78,7 @@ diff in this repo.
   cards, tables and sheets stay plain shadcn. Use `GlassSwitch`, not the kit's
   own `Switch`: that one is empty until its canvas is drawn. Ours is plain CSS at
   rest and only mounts a glass canvas (`SwitchLens`) while it is pressed, dragged
-  or moving.
+  or moving. The phone ticks when its thumb arrives.
   Choose from a list with `GlassSelect`, never a plain select: its capsule turns
   to glass as it grows into the list. A control that repeats down a page never
   draws glass at rest, so that it is there in the page's first frame.

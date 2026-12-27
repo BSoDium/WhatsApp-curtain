@@ -27,3 +27,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const LongTitle: Story = { args: { title: 'A title that is far too long for the bar of a phone' } };
+
+export const BehindTheStatusBar: Story = {
+  decorators: [
+    (Story) => (
+      <div className="[--safe-top:38px]">
+        <Story />
+      </div>
+    ),
+  ],
+};

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type TransitionEvent } from 'react';
 import { getGlassEngine } from '@/components/liquid-glass/engine';
 import { Switch } from '@/components/ui/switch';
 import { SwitchLens, type SwitchLensInput } from '@/components/SwitchLens';
 import { CSS_SWITCH_LOOK } from '@/lib/cssSwitchLook';
+import { hapticTick } from '@/lib/haptics';
 import { useSolidGlass } from '@/lib/solidGlass';
 import { endDrag, moveGesture, startGesture, type SwitchGesture } from '@/lib/switchGesture';
 import { KNOB_TRAVEL_PX } from '@/lib/switchShape';
@@ -48,6 +49,8 @@ export function GlassSwitch({ label, checked, disabled, onCheckedChange, onHeldC
   const pressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Callers disable the control while they save, which would take the keyboard focus away.
   const locked = disabled && !saving;
+  // Without glass there is no lens to tell when the thumb arrives.
+  const plainThumbMoving = useRef(false);
   const hasGlass = !solid && getGlassEngine() !== null;
 
   useEffect(() => () => clearTimeout(pressTimer.current), []);
@@ -68,6 +71,7 @@ export function GlassSwitch({ label, checked, disabled, onCheckedChange, onHeldC
   function change(next: boolean): void {
     raiseLens();
     lensInput.current.on = next;
+    plainThumbMoving.current = !hasGlass;
     void request(next);
   }
 
@@ -115,6 +119,13 @@ export function GlassSwitch({ label, checked, disabled, onCheckedChange, onHeldC
     if (next !== shown) change(next);
   }
 
+  function handleTransitionEnd(event: TransitionEvent<HTMLButtonElement>): void {
+    // The track's change of colour ends here too.
+    if (event.target === event.currentTarget || !plainThumbMoving.current) return;
+    plainThumbMoving.current = false;
+    hapticTick();
+  }
+
   return (
     <span data-glass-switch={lens ? '' : undefined} className="relative inline-flex shrink-0 rounded-full has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
       <Switch
@@ -125,6 +136,7 @@ export function GlassSwitch({ label, checked, disabled, onCheckedChange, onHeldC
         aria-busy={saving}
         onCheckedChange={change}
         onClick={(event) => event.stopPropagation()}
+        onTransitionEnd={handleTransitionEnd}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
