@@ -1,0 +1,1 @@
+ALTER TABLE `monitored_contacts` ADD `shadow_mode` integer DEFAULT 0 NOT NULL;

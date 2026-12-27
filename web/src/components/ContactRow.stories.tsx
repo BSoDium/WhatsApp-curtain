@@ -48,6 +48,13 @@ export const Moderated: Story = {
   },
 };
 
+export const InShadowMode: Story = {
+  args: {
+    ...Moderated.args,
+    entry: { ...FIXTURE_ROSTER[0], shadowMode: true },
+  },
+};
+
 export const Selected: Story = {
   args: {
     contact: FIXTURE_CONTACTS[0],

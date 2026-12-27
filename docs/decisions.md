@@ -2895,6 +2895,21 @@ said the opposite, and lost, even when the model's reason quoted it.
   answers first is asked for by name afterwards, and never replaced. When it stops
   answering, the rest is reported as not checked.
 
+## Shadow mode for one contact
+
+Shadow mode was all or nothing, so checking one person's rules meant that nobody was
+moderated meanwhile.
+
+- **Either switch is enough.** A contact is in shadow mode when the setting or their own
+  switch says so. The setting still means that nothing is done to anyone, so a contact
+  can't opt out of it. While it is on, their page says that it applies anyway, and their
+  own switch can already be set for when it is turned off.
+- **Off for a contact who was just added**, like today: turning moderation on acts at once.
+- **A contact removed while a message is being classified keeps their switch** for that
+  message. Classifying can take a minute, and the message would otherwise be deleted.
+- **The contact list says so on their row.** The page-wide notice is only for the setting,
+  and a test that was forgotten looks just like moderation that works.
+
 ## Weekly recap
 
 A notification once a week says how much was hidden, and opens a page about that week

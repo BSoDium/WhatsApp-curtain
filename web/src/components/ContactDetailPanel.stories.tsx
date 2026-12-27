@@ -19,11 +19,13 @@ const meta = {
   args: {
     contacts: FIXTURE_CONTACTS,
     strikeLimits: DEFAULT_STRIKE_LIMITS,
+    shadowModeForEveryone: false,
     onClose: fn(),
     onToggleMonitor: fn(async () => {}),
     onRunCommand: fn(async () => undefined),
     onBlock: fn(async () => {}),
     onSetEscalation: fn(async () => {}),
+    onSetShadowMode: fn(async () => {}),
     onSetContext: fn(async () => ({ ok: true as const, value: undefined })),
     onSetAbout: fn(async () => ({ ok: true as const, value: undefined })),
     onSetCallNuisanceThreshold: fn(async () => true),
@@ -48,6 +50,20 @@ export const Moderated: Story = {
   args: {
     contact: FIXTURE_CONTACTS[0],
     entry: FIXTURE_ROSTER[0],
+  },
+};
+
+export const InShadowMode: Story = {
+  args: {
+    contact: FIXTURE_CONTACTS[0],
+    entry: { ...FIXTURE_ROSTER[0], shadowMode: true },
+  },
+};
+
+export const ShadowModeForEveryone: Story = {
+  args: {
+    ...Moderated.args,
+    shadowModeForEveryone: true,
   },
 };
 

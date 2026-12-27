@@ -64,6 +64,9 @@ function handleRoster(backend: DemoBackend, method: string, segments: string[], 
   if (action === 'escalation') {
     return typeof body.enabled === 'boolean' ? fromResult(backend.setEscalation(contactId, body.enabled)) : badRequest('enabled must be a boolean');
   }
+  if (action === 'shadow-mode') {
+    return typeof body.enabled === 'boolean' ? fromResult(backend.setShadowMode(contactId, body.enabled)) : badRequest('enabled must be a boolean');
+  }
   if (action === 'context') {
     return typeof body.context === 'string' ? fromResult(backend.setContext(contactId, body.context)) : badRequest('context must be a string');
   }

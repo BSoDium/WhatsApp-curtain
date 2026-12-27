@@ -35,6 +35,7 @@ function controlDataRoutes(initialRoster: RosterEntry[]): MockRoute[] {
               id: contact.id,
               name: contact.name,
               escalationEnabled: true,
+              shadowMode: false,
               context: null,
               about: null,
               paused: false,
