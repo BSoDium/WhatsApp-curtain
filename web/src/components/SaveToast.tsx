@@ -44,19 +44,20 @@ function Progress({ saved }: { saved: boolean }) {
   );
 }
 
+/** One line each, so that the pill's round ends keep the same distance to the badge and the button within them. */
 function Confirmation({ label, outcome, undo }: SaveConfirmation) {
   return (
-    <div className={cn('flex min-w-0 items-center gap-2 pl-2', undo ? 'pr-1.5' : 'pr-4')}>
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-active text-white" aria-hidden="true">
-        <Check className="size-4" strokeWidth={2.75} />
+    <div className={cn('flex min-w-0 items-center gap-2.5', !undo && 'pr-3')}>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-active text-white" aria-hidden="true">
+        <Check className="size-5" strokeWidth={2.75} />
       </span>
-      <div className="min-w-0 leading-5" aria-hidden="true">
-        <p className="wrap-break-word">{label}</p>
-        <p className="text-xs leading-4 font-normal text-foreground/70">{outcome}</p>
+      <div className="min-w-0 leading-4.5" aria-hidden="true">
+        <p className="truncate">{label}</p>
+        <p className="text-xs leading-3.5 font-normal text-foreground/70">{outcome}</p>
       </div>
       {undo && (
         <PillButton
-          className="ml-2"
+          className="ml-1.5 h-8 px-3.5"
           aria-label={`Undo: ${label}`}
           // Or a field being edited would lose focus and save, and the click would undo that instead.
           onMouseDown={(event) => event.preventDefault()}
@@ -117,7 +118,7 @@ export function SaveToast({ state, shown = true, onDismiss, onHold, onRelease, o
           {...(kind === 'confirmation' && named?.undo && { onPointerEnter: onHold, onPointerLeave: onRelease, onFocus: onHold, onBlur: onRelease })}
           className="pointer-events-auto flex max-w-[min(28rem,100%)]"
         >
-          <GlassPill placement="floating" data-glass-skip="" className="min-h-10 min-w-0 rounded-[1.25rem] py-1.5 text-sm font-medium text-foreground">
+          <GlassPill placement="floating" data-glass-skip="" className={cn('min-h-10 min-w-0 text-sm font-medium text-foreground', kind === 'confirmation' ? 'rounded-full p-2' : 'rounded-[1.25rem] py-1.5')}>
             {kind === 'failure' && <Failure failures={failures} onDismiss={onDismiss} />}
             {kind === 'confirmation' && named && <Confirmation {...named} />}
             {kind === 'progress' && <Progress saved={phase === 'saved'} />}
