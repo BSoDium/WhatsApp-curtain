@@ -2487,9 +2487,13 @@ the status bar it ignores the page's `theme-color` tags.
   - Nothing a page or manifest can set removed it on an emulator with Chromium 159:
     `interactive-widget`, `minimal-ui`, `fullscreen` and `requestFullscreen` all showed it.
   - `chrome://flags/#web-app-short-edges-cutout-mode` set to "Enabled (Standalone also
-    enabled)" removed it on that emulator (Android 16) but not on a Pixel 7 with Android
-    17, although the page did run behind both bars there. The cause isn't known, so
-    [#199](https://github.com/BSoDium/WhatsApp-curtain/issues/199) stays open.
+    enabled)" removes it on Android 16 only. On Android 17 the gap turns black in both
+    themes, on a Pixel 7 and on an emulator: there the page's surface is cut off along
+    with the view around it. No page or manifest option changed that either.
+  - The gap has had the stored colour since Chromium commit `c2312525d5` (September 2026).
+    Chrome 162 can use a stored dark colour, but its manifest parser reads none, so a
+    website still can't supply one.
+    [#199](https://github.com/BSoDium/WhatsApp-curtain/issues/199) waits for Chrome.
 - **The keyboard height leaves out the gesture bar.** On a page drawn behind that bar,
   `boundingRect` said 312 px where the keyboard covered 336, so `keyboardOverlay.ts` adds
   the bottom safe area.
