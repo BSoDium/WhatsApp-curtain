@@ -149,7 +149,7 @@ export const ContactList = memo(function ContactList({ contacts: latestContacts,
         {nobodyToShow ? (
           <ContactListEmpty query={searchedFor} />
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 pt-2">
+          <div className="grid min-h-0 flex-1 grid-cols-2 gap-5 pt-2">
             <ContactColumn title="Moderated" rows={moderatedItems} renderRow={renderItem} loading={!initialLoadComplete} contentKey={contentKey} emptyText={searching ? 'No matches here.' : 'Nobody yet. Flip a switch to moderate a contact.'} />
             <ContactColumn title="Other contacts" rows={otherItems} renderRow={renderItem} loading={!initialLoadComplete} contentKey={contentKey} emptyText={searching ? 'No matches here.' : 'No other contacts.'} />
           </div>
@@ -171,7 +171,7 @@ export const ContactList = memo(function ContactList({ contacts: latestContacts,
         />
       </div>
       <div className="relative min-h-0 flex-1 lg:mt-4">
-        <OverlayScrollArea desktopOnly viewportRef={viewportRef} className="lg:h-full">
+        <OverlayScrollArea desktopOnly viewportRef={viewportRef} className="lg:-mr-4 lg:h-full" contentClassName="lg:pr-4">
           <VirtualList
             rows={allItems}
             renderRow={renderItem}

@@ -5,7 +5,9 @@ import { GlassPill } from '@/components/GlassPill';
 import { rubberBand } from '@/components/liquid-glass/engine';
 import { hapticTick } from '@/lib/haptics';
 import { watchGlassAnimation } from '@/lib/solidGlass';
+import { reachesWindowButtons } from '@/lib/titleBar';
 import { useElementSize } from '@/lib/useElementSize';
+import { useTitleBarArea } from '@/lib/useTitleBarArea';
 import { cn } from '@/lib/utils';
 
 // Width lags height and bounces more, so the glass wobbles like a drop instead of scaling like a box.
@@ -63,6 +65,7 @@ export function GlassMorph({ triggerLabel, pill, align, className, children }: G
   const [open, setOpen] = useState(false);
   const [resting, setResting] = useState(true);
   const reducedMotion = useReducedMotion();
+  const titleBar = useTitleBarArea();
   const glassRef = useRef<HTMLDivElement>(null);
   const [pillRef, pillSize] = useElementSize();
   const [panelRef, panelSize] = useElementSize();
@@ -142,9 +145,11 @@ export function GlassMorph({ triggerLabel, pill, align, className, children }: G
     const box = glassRef.current?.getBoundingClientRect();
     if (!box || reducedMotion) return;
     const room = align === 'start' ? box.left : window.innerWidth - box.right;
-    const sideways = Math.min(DRIFT_PX.x, Math.max(0, room - VIEWPORT_MARGIN_PX));
+    const outwards = align === 'start' ? -1 : 1;
+    // Beside the window buttons it drifts away from them instead: stopping at them would give away an edge that can't be seen.
+    const blocked = titleBar !== null && reachesWindowButtons(titleBar, box, align === 'start' ? 'left' : 'right', DRIFT_PX.x + VIEWPORT_MARGIN_PX);
     drift.current = {
-      x: align === 'start' ? -sideways : sideways,
+      x: blocked ? -outwards * DRIFT_PX.x : outwards * Math.min(DRIFT_PX.x, Math.max(0, room - VIEWPORT_MARGIN_PX)),
       y: -Math.min(DRIFT_PX.y, Math.max(0, box.top - VIEWPORT_MARGIN_PX)),
     };
     animate(thrown, 0, THROW_SPRING);

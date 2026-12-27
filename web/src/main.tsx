@@ -5,8 +5,9 @@ import { ServerGate } from './components/ServerGate.tsx'
 import { TitleBarDragArea } from './components/TitleBarDragArea.tsx'
 import { registerServiceWorker } from './lib/registerServiceWorker.ts'
 import { startPushSync } from './lib/pushAlerts.ts'
+import { watchForInstallOffer } from './lib/installOffer.ts'
 import { initKeyboardOverlay } from './lib/keyboardOverlay.ts'
-import { applyMacManifest } from './lib/platformManifest.ts'
+import { applyPlatformManifest } from './lib/platformManifest.ts'
 import { initSystemTheme } from './lib/theme.ts'
 import App from './App.tsx'
 
@@ -15,9 +16,10 @@ if (!rootElement) throw new Error('Root element was not found');
 
 initSystemTheme();
 initKeyboardOverlay();
-applyMacManifest();
+applyPlatformManifest();
 registerServiceWorker();
 startPushSync();
+watchForInstallOffer();
 
 createRoot(rootElement).render(
   <StrictMode>

@@ -1,5 +1,5 @@
 // Sample data for Storybook stories only; nothing under src/ imports this at runtime.
-import type { AuditLogEntry, Contact, Feedback, RosterEntry, RuleSuggestion, ServerStatus, SignedInUser, Setting, Stats, ClassifierExchange, ModelSource } from './types';
+import type { AuditLogEntry, Contact, Feedback, RosterEntry, RuleSuggestion, ServerStatus, SignedInUser, Setting, Stats, WeekRecap, ClassifierExchange, ModelSource } from './types';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -105,6 +105,45 @@ export const FIXTURE_STATS: Stats = {
     { category: 'scam', count: 2 },
     { category: 'harassment', count: 2 },
   ],
+};
+
+export const FIXTURE_RECAP: WeekRecap = {
+  start: '2026-12-14',
+  end: '2026-12-20',
+  inProgress: false,
+  previousWeek: '2026-12-07',
+  nextWeek: '2026-12-21',
+  shadow: false,
+  hidden: 12,
+  hiddenWeekBefore: 16,
+  days: [3, 1, 0, 5, 2, 0, 1].map((count, index) => ({ date: `2026-12-${14 + index}`, count })),
+  byCategory: [
+    { category: 'harassment', count: 7 },
+    { category: 'guilt_tripping', count: 3 },
+    { category: 'spam', count: 2 },
+  ],
+  contacts: [
+    { id: 'alice', name: 'Alice Moreau', count: 7 },
+    { id: 'dave', name: 'Dave (market)', count: 4 },
+    { id: 'bob', name: 'Bob Nguyen', count: 1 },
+  ],
+  checked: 312,
+  unchecked: 3,
+  warnings: 5,
+  blocks: 1,
+  nuisanceCalls: 2,
+};
+
+export const FIXTURE_RECAP_QUIET: WeekRecap = {
+  ...FIXTURE_RECAP,
+  hidden: 0,
+  days: FIXTURE_RECAP.days.map(({ date }) => ({ date, count: 0 })),
+  byCategory: [],
+  contacts: [],
+  unchecked: 0,
+  warnings: 0,
+  blocks: 0,
+  nuisanceCalls: 0,
 };
 
 export const FIXTURE_STATS_EMPTY: Stats = {

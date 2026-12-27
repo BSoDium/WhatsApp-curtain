@@ -26,3 +26,10 @@ export function titleBarRowInsets(area: TitleBarArea, left: number, right: numbe
     right: Math.max(0, right - (area.x + area.width - GAP_TO_BUTTONS_PX)),
   };
 }
+
+/** Whether a box that reaches out by `reach` on one side would run past the free part of the title bar it sits in. */
+export function reachesWindowButtons(area: TitleBarArea, box: { top: number; left: number; right: number }, side: 'left' | 'right', reach: number): boolean {
+  if (box.top >= area.height) return false;
+  const room = side === 'left' ? box.left - area.x : area.x + area.width - box.right;
+  return room < reach;
+}

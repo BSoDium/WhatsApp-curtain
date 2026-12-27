@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, lte } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, lt, lte } from 'drizzle-orm';
 import { getOrm } from './db.ts';
 import { blocks } from './schema.ts';
 import type { BlockRecord } from '../types.ts';
@@ -51,6 +51,11 @@ export function getActiveBlocks(): BlockRecord[] {
 export function countActiveBlocks(): number {
   const row = getOrm().select({ n: count() }).from(blocks).where(isNull(blocks.unblocked_at)).get();
   return row?.n ?? 0;
+}
+
+/** How many blocks began in this time, ended since or not. */
+export function countBlocksBetween(from: number, to: number): number {
+  return getOrm().select({ n: count() }).from(blocks).where(and(gte(blocks.blocked_at, from), lt(blocks.blocked_at, to))).get()?.n ?? 0;
 }
 
 /**

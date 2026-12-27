@@ -17,7 +17,7 @@ const meta = {
     contacts: FIXTURE_CONTACTS,
     stats: FIXTURE_STATS,
     statsError: null,
-    onRefreshStats: fn(),
+    onRefreshStats: fn(), onOpenRecap: fn(),
   },
   decorators: [withMockApi(activityRoutes())],
 } satisfies Meta<typeof ActivityPanel>;

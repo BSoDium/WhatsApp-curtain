@@ -12,7 +12,8 @@ const DAYS_PER_WEEK = 7;
 const TTL_SECONDS = DAYS_PER_WEEK * 24 * 60 * 60;
 const SEND_TIMEOUT_MS = 10_000;
 // A newer notice replaces an undelivered older one, so a phone that was offline gets only the latest state.
-const TOPIC = 'whatsapp-outage';
+const OUTAGE_TOPIC = 'whatsapp-outage';
+const RECAP_TOPIC = 'weekly-recap';
 const NOT_FOUND = 404;
 const GONE = 410;
 
@@ -25,11 +26,11 @@ export function pushServiceOf({ endpoint }: PushSubscription): string | null {
   return URL.canParse(endpoint) ? new URL(endpoint).hostname : null;
 }
 
-function buildRequest(subscription: PushSubscription, { title, body, urgent }: AlertNotice, vapidKeys: VapidKeys): RequestDetails {
-  return generateRequestDetails(subscription, JSON.stringify({ title, body, urgent }), {
+function buildRequest(subscription: PushSubscription, { title, body, urgent, recapWeek }: AlertNotice, vapidKeys: VapidKeys): RequestDetails {
+  return generateRequestDetails(subscription, JSON.stringify({ title, body, urgent, recapWeek }), {
     vapidDetails: { subject: VAPID_SUBJECT, ...vapidKeys },
     TTL: TTL_SECONDS,
-    topic: TOPIC,
+    topic: recapWeek ? RECAP_TOPIC : OUTAGE_TOPIC,
     urgency: urgent ? 'high' : 'normal',
   });
 }

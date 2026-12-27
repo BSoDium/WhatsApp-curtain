@@ -35,7 +35,7 @@ export function ContactColumn<Row extends VirtualRow>({ title, emptyText, loadin
       </h2>
       <div className="relative min-h-0 flex-1">
         <div aria-hidden="true" style={{ opacity: 'var(--fade, 0)' }} className="pointer-events-none absolute inset-x-0 top-0 z-20 h-8 bg-linear-to-b from-background to-transparent" />
-        <OverlayScrollArea viewportRef={viewportRef} className="h-full">
+        <OverlayScrollArea viewportRef={viewportRef} className="-mr-4 h-full" contentClassName="pr-4">
           <VirtualList
             rows={rows}
             renderRow={renderRow}
