@@ -1,4 +1,4 @@
-import { createSingleModelLlmClient } from './llm-client.ts';
+import { createComparisonPool } from './llm-client.ts';
 import { conversationBefore } from './example-context.ts';
 import { loadLabelledExamples } from './labelled-examples.ts';
 import { getPolicyText } from './policy.ts';
@@ -84,7 +84,7 @@ export async function suggestRule(scope: string, { signal, onProgress, userNames
   if (!proposal.ok) return { ok: false, error: proposal.error };
 
   const rule: WrittenRule = { currentRule, candidate: proposal.rule, rationale: proposal.rationale };
-  const client = createSingleModelLlmClient(getNumberSetting('CLASSIFIER_TIMEOUT_MS'), signal);
+  const pool = createComparisonPool(getNumberSetting('CLASSIFIER_TIMEOUT_MS'), signal);
   const result = await backtest({
     scope: kind,
     currentRule,
@@ -92,7 +92,7 @@ export async function suggestRule(scope: string, { signal, onProgress, userNames
     examples,
     others,
     userNames,
-    client,
+    pool,
     signal,
     onProgress: (test) => onProgress?.({ ...size, rule, test }),
   });

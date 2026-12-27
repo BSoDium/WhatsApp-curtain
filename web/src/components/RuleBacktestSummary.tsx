@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { JudgedMessage, RuleBacktest } from '@/lib/types';
+import { shortName } from '@/lib/modelSource';
 import { countOf } from '@/lib/countOf';
 import { FieldNote } from './FieldNote';
 
@@ -39,8 +40,19 @@ function Failures({ failed, labelled }: { failed: number; labelled: number }) {
   return <FieldNote tone="caution">There is no score: the classifier failed on {labelled === 1 ? 'the one message' : `all ${labelled} messages`} you rated.</FieldNote>;
 }
 
+// Without this, a score from several models would pass for one model's.
+function Judges({ models }: { models: string[] }) {
+  const names = [...new Set(models.map(shortName))];
+  if (names.length < 2) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      Judged by {new Intl.ListFormat('en').format(names)}, because a model stopped answering. Each message had the same model for both rules.
+    </p>
+  );
+}
+
 /** What the marks of `RuleOutcomes` can't say: which messages the suggested rule gets wrong or would change, and what is missing from the score. */
-export function RuleBacktestSummary({ backtest: { otherOutcomes, stillWrong, flips, summary } }: { backtest: RuleBacktest }) {
+export function RuleBacktestSummary({ backtest: { otherOutcomes, stillWrong, flips, models, summary } }: { backtest: RuleBacktest }) {
   const { correctBefore, correctNow, labelled, failed } = summary;
   const othersFailed = otherOutcomes.filter((outcome) => outcome === null).length;
 
@@ -49,6 +61,7 @@ export function RuleBacktestSummary({ backtest: { otherOutcomes, stillWrong, fli
       {correctNow < correctBefore && <FieldNote tone="caution">This rule does worse than the one you had.</FieldNote>}
       <Failures failed={failed} labelled={labelled} />
       {othersFailed > 0 && <p className="text-sm text-muted-foreground">The classifier failed on {countOf(othersFailed, 'other message')}.</p>}
+      <Judges models={models} />
       <MessageList title="Wrong with this rule" messages={stillWrong} />
       <MessageList title="Would change" messages={flips} />
     </div>

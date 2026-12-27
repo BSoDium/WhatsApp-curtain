@@ -2,7 +2,7 @@ import { createLogger } from '../cli/logger.ts';
 import { emitControlEvent } from '../store/events.ts';
 import { getRawSetting } from '../store/settings.ts';
 import { apiHost, createBackgroundApiClient } from './llm-client.ts';
-import { parseModelList } from './model-chain.ts';
+import { ANY_MODEL, parseModelList } from './model-chain.ts';
 import { MODEL_TEST_MESSAGES } from './model-test-messages.ts';
 import { testModel, untested } from './model-test.ts';
 import type { ModelTestResult } from './model-test.ts';
@@ -17,11 +17,9 @@ export type ModelTests = ReturnType<typeof createModelTests>;
 
 type StartOutcome = { ok: true } | { ok: false; error: string };
 
-// FreeLLMAPI's name for whichever of its models is free. One score for it would mix several models.
-const ANY_MODEL = 'auto';
-
 const logger = createLogger('model-tests');
 
+// One score for ANY_MODEL would mix several models.
 function testableModels(): string[] {
   const chain = [getRawSetting('LLM_MODEL'), ...parseModelList(getRawSetting('LLM_BACKUP_MODELS'))];
   return [...new Set(chain)].filter((model) => model !== '' && model !== ANY_MODEL);

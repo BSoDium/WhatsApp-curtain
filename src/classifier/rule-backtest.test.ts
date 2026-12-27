@@ -6,6 +6,7 @@ import type { BacktestProgress } from './rule-backtest.ts';
 process.env.DB_PATH = 'data/test-rule-backtest.test.sqlite';
 
 const { backtestRule } = await import('./rule-backtest.ts');
+const { createModelPool } = await import('./model-pool.ts');
 const { logMessage } = await import('../store/audit-log.ts');
 const { markCorrection } = await import('../store/corrections.ts');
 const { addMonitored, setAbout, setContext } = await import('../store/monitored-contacts.ts');
@@ -161,4 +162,24 @@ test('an aborted signal stops the backtest before its next message', async () =>
   await backtestRule({ scope: 'contact', currentRule: 'a', candidate: 'b', classify: abortingClassify, signal: controller.signal, examples: [example(contact, 'one', false, true, 1000), example(contact, 'two', false, true, 2000)] });
 
   assert.equal(calls, 1);
+});
+
+test('when a model fails halfway through a message, the next one judges it under both rules', async () => {
+  const contact = 'bt-pool@s.whatsapp.net';
+  const reviewed = [example(contact, 'one', false, false, 1000), example(contact, 'two', false, false, 2000)];
+  const asked: string[] = [];
+  const client = {
+    async chat({ model }: { model: string }) {
+      asked.push(model);
+      if (model === 'a' && asked.length > 3) throw new Error('rate limited');
+      return { message: { content: JSON.stringify({ flagged: false, category: 'none', reason: '' }) } };
+    },
+  };
+  const pool = createModelPool({ models: ['a', 'b'], client, cancelled: new AbortController().signal });
+
+  const result = await backtestRule({ scope: 'global', currentRule: 'old', candidate: 'new', pool, others: [], examples: reviewed });
+
+  assert.deepEqual(asked, ['a', 'a', 'a', 'a', 'b', 'b']);
+  assert.deepEqual(result.models, ['a', 'b']);
+  assert.equal(result.summary.failed, 0);
 });

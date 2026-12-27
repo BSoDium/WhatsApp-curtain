@@ -4,6 +4,9 @@ import type { ChatRequest, ChatResponse, LlmClient } from './llm-client.ts';
 
 const logger = createLogger('model-chain');
 
+// FreeLLMAPI's name for whichever of its models is free. 'auto:<name>' picks from a named list.
+export const ANY_MODEL = 'auto';
+
 /** The models named in a comma-separated setting, in order, without blanks. */
 export function parseModelList(value: string): string[] {
   return value.split(',').map((name) => name.trim()).filter(Boolean);

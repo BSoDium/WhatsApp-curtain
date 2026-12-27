@@ -39,7 +39,7 @@ interface ClassifierInput {
 }
 
 interface ClassifierDependencies {
-  client?: LlmClient;
+  client?: Pick<LlmClient, 'chat'>;
   policy?: string;
   // Told about every model call behind the verdict, for the debug mode.
   onExchange?: (exchange: ClassifierExchange) => void;

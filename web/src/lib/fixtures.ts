@@ -372,6 +372,7 @@ export const FIXTURE_RULE_SUGGESTION: Omit<Extract<RuleSuggestion, { status: 're
       { auditLogId: 12, message: 'Can you call me when you get a minute?', nowFlagged: true },
       { auditLogId: 9, message: 'merci pour hier, bonne soirée', nowFlagged: false },
     ],
+    models: ['gpt-oss-120b'],
     summary: { labelled: 7, correctBefore: 3, correctNow: 6, failed: 0, checkedUnlabelled: 12 },
   },
 };
@@ -395,6 +396,7 @@ export function fixtureRuleTesting(checked: number): Omit<Extract<RuleSuggestion
         otherOutcomes,
         stillWrong: [],
         flips: [],
+        models: backtest.models,
         summary: { labelled: backtest.ratedOutcomes.length, correctBefore: correct('before'), correctNow: correct('now'), failed: 0, checkedUnlabelled: otherOutcomes.length },
       },
     },
