@@ -4,7 +4,7 @@ const LOCAL_NAME = 'Ollama';
 const UNNAMED_API = 'API';
 
 // 'openai/gpt-oss-120b:free' and 'gpt-oss-120b' are the same model to a reader.
-function shortName(model: string): string {
+export function shortName(model: string): string {
   const name = model.slice(model.lastIndexOf('/') + 1);
   const tag = name.indexOf(':');
   return tag > 0 ? name.slice(0, tag) : name;

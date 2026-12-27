@@ -234,6 +234,8 @@ export interface RuleBacktest {
   otherOutcomes: (boolean | null)[];
   stillWrong: JudgedMessage[];
   flips: JudgedMessage[];
+  // The models that judged the messages, each message with one of them.
+  models: string[];
   summary: { labelled: number; correctBefore: number; correctNow: number; failed: number; checkedUnlabelled: number };
 }
 

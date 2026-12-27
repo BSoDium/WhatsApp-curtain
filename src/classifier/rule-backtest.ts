@@ -3,6 +3,7 @@ import { classifyMessage } from './classifier.ts';
 import { conversationBefore } from './example-context.ts';
 import type { LabelledExample } from './labelled-examples.ts';
 import type { LlmClient } from './llm-client.ts';
+import type { ModelPool } from './model-pool.ts';
 import { getAuditLog } from '../store/audit-log.ts';
 import { getCorrectionsByAuditLogId } from '../store/corrections.ts';
 import { getMonitored } from '../store/monitored-contacts.ts';
@@ -15,7 +16,8 @@ export interface BacktestInput {
   candidate: string;
   examples: LabelledExample[];
   userNames?: string[];
-  client?: LlmClient;
+  // Without one, the configured client judges every message.
+  pool?: ModelPool;
   classify?: typeof classifyMessage;
   // Messages outside the feedback, to see what else the candidate would change.
   others?: Replayable[];
@@ -44,6 +46,8 @@ export interface BacktestResult {
   stillWrong: Flip[];
   // Unreviewed messages the candidate judges differently from today's rule.
   flips: Flip[];
+  // The models that judged at least one message, first used first. Each message had one model for both rules.
+  models: string[];
   summary: { labelled: number; correctBefore: number; correctNow: number; failed: number; checkedUnlabelled: number };
 }
 
@@ -92,11 +96,14 @@ export function unlabelledSample(examples: LabelledExample[]): Replayable[] {
  * Both sides leave out the feedback the live classifier also gets, or a
  * reviewed message would be judged by its own answer.
  *
+ * With a `pool`, one model judges a message under both rules, so the rules
+ * stay comparable even when different messages went to different models.
+ *
  * A message the classifier fails on is counted, never guessed: it is left out
  * of both scores and is never a flip.
  */
-export async function backtestRule({ scope, currentRule, candidate, examples, userNames, client, classify = classifyMessage, others = unlabelledSample(examples), signal, onProgress }: BacktestInput): Promise<BacktestResult> {
-  async function flaggedUnder(rule: string, row: Replayable): Promise<boolean | null> {
+export async function backtestRule({ scope, currentRule, candidate, examples, userNames, pool, classify = classifyMessage, others = unlabelledSample(examples), signal, onProgress }: BacktestInput): Promise<BacktestResult> {
+  async function flaggedUnder(rule: string, row: Replayable, client?: Pick<LlmClient, 'chat'>): Promise<boolean | null> {
     const contact = getMonitored(row.contactId);
     const contactContext = scope === 'contact' ? rule : (contact?.context ?? undefined);
     const result = await classify({ message: row.message, sentAt: row.createdAt, history: conversationBefore(row), contactContext, contactAbout: contact?.about ?? undefined, userNames }, { client, policy: scope === 'global' ? rule : undefined });
@@ -105,12 +112,19 @@ export async function backtestRule({ scope, currentRule, candidate, examples, us
     return null;
   }
 
-  async function compare(row: Replayable, shouldFlag?: boolean): Promise<{ before: boolean; now: boolean } | null> {
-    const now = await flaggedUnder(candidate, row);
+  async function compareWith(client: Pick<LlmClient, 'chat'> | undefined, row: Replayable, shouldFlag?: boolean): Promise<RatedOutcome | null> {
+    const now = await flaggedUnder(candidate, row, client);
     if (now === null) return null;
     const isWrong = shouldFlag !== undefined && now !== shouldFlag;
-    const before = now === row.savedFlagged && !isWrong ? now : await flaggedUnder(currentRule, row);
+    const before = now === row.savedFlagged && !isWrong ? now : await flaggedUnder(currentRule, row, client);
     return before === null ? null : { before, now };
+  }
+
+  async function compare(row: Replayable, shouldFlag?: boolean): Promise<RatedOutcome | null> {
+    if (!pool) return compareWith(undefined, row, shouldFlag);
+    const judged = await pool.judge((client) => compareWith(client, row, shouldFlag));
+    if (judged && !result.models.includes(judged.model)) result.models.push(judged.model);
+    return judged?.value ?? null;
   }
 
   const queue = [...examples, ...others];
@@ -119,6 +133,7 @@ export async function backtestRule({ scope, currentRule, candidate, examples, us
     otherOutcomes: [],
     stillWrong: [],
     flips: [],
+    models: [],
     summary: { labelled: examples.length, correctBefore: 0, correctNow: 0, failed: 0, checkedUnlabelled: 0 },
   };
   const { summary, stillWrong, flips, ratedOutcomes, otherOutcomes } = result;

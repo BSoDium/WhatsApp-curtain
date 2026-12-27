@@ -2910,10 +2910,17 @@ said the opposite, and lost, even when the model's reason quoted it.
 - **Who the contact is has its own field.** Written among the rules, background such as
   "my former landlord" was read as something to flag or allow. It goes with every
   message, so it is kept short.
-- **A rule test uses one model from start to finish.** Behind a router, one test was
-  judged by six models and compared their opinions rather than the rules. The model that
-  answers first is asked for by name afterwards, and never replaced. When it stops
-  answering, the rest is reported as not checked.
+- **A rule test judges each message with one model, under both rules.** Behind a router, one
+  test was judged by six models and compared their opinions rather than the rules. A test
+  first kept one model from start to finish, but Groq's free `gpt-oss-120b` takes 8,000
+  tokens a minute, about two messages, and the rest was reported as failed. When a model
+  fails, the message is now judged again, under both rules, by the next one in Settings,
+  which keeps the work until it fails too. Different messages can go to different models,
+  so the score is not one model's, but the difference between the rules still is the rules'.
+  The result names the models when there were several.
+- **It waits only when every API model fails**, for a little over a minute, which is how long
+  a limit per minute lasts. Then the local model does the rest if it may step in for
+  the API; otherwise the rest is reported as not checked.
 
 ## Shadow mode for one contact
 

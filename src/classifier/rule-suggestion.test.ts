@@ -17,7 +17,7 @@ after(() => {
 });
 
 const PASSED = { ok: true, flagged: false, category: 'none', reason: '' } as const;
-const EMPTY_BACKTEST = { ratedOutcomes: [], otherOutcomes: [], stillWrong: [], flips: [], summary: { labelled: 0, correctBefore: 0, correctNow: 0, failed: 0, checkedUnlabelled: 0 } };
+const EMPTY_BACKTEST = { ratedOutcomes: [], otherOutcomes: [], stillWrong: [], flips: [], models: [], summary: { labelled: 0, correctBefore: 0, correctNow: 0, failed: 0, checkedUnlabelled: 0 } };
 const { signal } = new AbortController();
 
 function review(contactId: string, message: string, kind: 'false_negative' | 'confirmed_pass' = 'false_negative', note?: string) {

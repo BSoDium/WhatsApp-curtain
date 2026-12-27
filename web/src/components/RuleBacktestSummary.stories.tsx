@@ -23,10 +23,14 @@ export const NothingElseChanges: Story = {
   args: { backtest: { ...backtest, stillWrong: [], flips: [] } },
 };
 
+export const SeveralModels: Story = {
+  args: { backtest: { ...backtest, models: ['gpt-oss-120b', 'qwen/qwen3.8-27b'] } },
+};
+
 export const ClassifierFailedOnSome: Story = {
   args: { backtest: { ...backtest, summary: { ...backtest.summary, correctBefore: 2, correctNow: 4, failed: 2 } } },
 };
 
 export const ClassifierFailedOnAll: Story = {
-  args: { backtest: { ratedOutcomes: Array.from({ length: 7 }, () => null), otherOutcomes: [null, null], stillWrong: [], flips: [], summary: { labelled: 7, correctBefore: 0, correctNow: 0, failed: 7, checkedUnlabelled: 0 } } },
+  args: { backtest: { ratedOutcomes: Array.from({ length: 7 }, () => null), otherOutcomes: [null, null], stillWrong: [], flips: [], models: [], summary: { labelled: 7, correctBefore: 0, correctNow: 0, failed: 7, checkedUnlabelled: 0 } } },
 };

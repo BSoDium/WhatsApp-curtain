@@ -6,7 +6,8 @@ import { extractJsonReply } from './json-reply.ts';
 import { asLive, createBackgroundClient } from './background-client.ts';
 import { parseModelList, withModelChain } from './model-chain.ts';
 import { usableReply } from './usable-reply.ts';
-import { createSingleModelClient } from './single-model-client.ts';
+import { createModelPool } from './model-pool.ts';
+import type { ModelPool } from './model-pool.ts';
 import { createLogger } from '../cli/logger.ts';
 import { getBoolSetting, getNumberSetting, getRawSetting } from '../store/settings.ts';
 import type { ModelExchange, ModelSource } from '../types.ts';
@@ -115,14 +116,16 @@ export function createBackgroundApiClient(cancelled: AbortSignal): Pick<LlmClien
   return createBackgroundClient((signal) => createProviderClient('openai', getNumberSetting('LLM_TIMEOUT_MS'), signal), cancelled, { gapMs: BACKGROUND_API_GAP_MS });
 }
 
-/** Like createBackgroundLlmClient, with every reply from the model that gave the first one. */
-export function createSingleModelLlmClient(timeoutMs: number, cancelled: AbortSignal): LlmClient {
-  const first = createBackgroundLlmClient({ timeoutMs }, cancelled);
-  const clientFor = (backend: ModelSource['backend']) =>
-    backend === 'api'
-      ? createBackgroundApiClient(cancelled)
-      : createBackgroundClient((signal) => createProviderClient('ollama', timeoutMs, signal), cancelled);
-  return { ...createSingleModelClient(first, clientFor, { cancelled }), listModels: first.listModels };
+/** The configured models, for comparing verdicts in the background: the API's in order, then the local one if it may step in. */
+export function createComparisonPool(timeoutMs: number, cancelled: AbortSignal): ModelPool {
+  const local = { model: getRawSetting('OLLAMA_MODEL'), client: createBackgroundClient((signal) => createProviderClient('ollama', timeoutMs, signal), cancelled) };
+  if (configuredProvider() === 'ollama') return createModelPool({ models: [local.model], client: local.client, cancelled });
+  return createModelPool({
+    models: [...new Set([classifierModel(), ...parseModelList(getRawSetting('LLM_BACKUP_MODELS'))])],
+    client: createBackgroundApiClient(cancelled),
+    lastResort: getBoolSetting('LLM_FALLBACK') ? local : undefined,
+    cancelled,
+  });
 }
 
 function errorMessage(err: unknown): string {

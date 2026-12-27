@@ -106,6 +106,7 @@ export class DemoRuleSuggestions {
       otherOutcomes,
       stillWrong: testedRated.filter((_, index) => !ratedOutcomes[index].now).map((entry) => judged(entry, entry.feedback?.kind === 'false_positive' || entry.feedback?.kind === 'confirmed_pass')),
       flips: testedOthers.filter((_, index) => otherOutcomes[index]).map((entry) => judged(entry, !entry.flagged)),
+      models: [],
       summary: {
         labelled: rated.length,
         correctBefore: ratedOutcomes.filter(({ before }) => before).length,

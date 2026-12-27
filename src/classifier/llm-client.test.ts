@@ -4,7 +4,7 @@ import { rmSync } from 'node:fs';
 
 process.env.DB_PATH = 'data/test-llm-client.test.sqlite';
 
-const { apiHost, classifierModel, createLlmClient, withFallback } = await import('./llm-client.ts');
+const { apiHost, classifierModel, createComparisonPool, createLlmClient, withFallback } = await import('./llm-client.ts');
 const { setSetting } = await import('../store/settings.ts');
 
 after(() => {
@@ -36,6 +36,31 @@ test('the openai provider is chosen from the setting on every call', async () =>
     assert.deepEqual(calls, ['https://llm.example/v1/chat/completions']);
   } finally {
     globalThis.fetch = realFetch;
+  }
+});
+
+test('a comparison refused by the main API model goes to the backup set in Settings', async () => {
+  const asked: string[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { model } = JSON.parse(String(init?.body)) as { model: string };
+    asked.push(model);
+    return model === 'main' ? new Response('rate limited', { status: 429 }) : new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    setSetting('LLM_PROVIDER', 'openai');
+    setSetting('LLM_BASE_URL', 'https://llm.example/v1');
+    setSetting('LLM_MODEL', 'main');
+    setSetting('LLM_BACKUP_MODELS', 'main, spare');
+    const pool = createComparisonPool(1000, new AbortController().signal);
+
+    const judged = await pool.judge(async (client) => client.chat({ model: 'ignored', messages: [] }).then(({ message }) => message.content, () => null));
+
+    assert.deepEqual(judged, { value: 'ok', model: 'spare' });
+    assert.deepEqual(asked, ['main', 'spare']);
+  } finally {
+    globalThis.fetch = realFetch;
+    setSetting('LLM_BACKUP_MODELS', '');
   }
 });
 

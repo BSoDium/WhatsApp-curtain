@@ -43,7 +43,7 @@ export async function testModel(model: string, { client, signal, onProgress }: M
     let durationMs = 0;
     const verdict = await classifyMessage(
       { message, history, model },
-      { client: { ...client, listModels: async () => [] }, policy: MODEL_TEST_POLICY, onExchange: (exchange) => (durationMs = exchange.durationMs) },
+      { client, policy: MODEL_TEST_POLICY, onExchange: (exchange) => (durationMs = exchange.durationMs) },
     );
     if (signal.aborted) return;
 
