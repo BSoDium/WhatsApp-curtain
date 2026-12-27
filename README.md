@@ -136,6 +136,8 @@ Open `https://whatsapp-curtain.<your-tailnet>.ts.net/` (the console's Services p
 
 At that address the control app can also be installed: **Add to Dock** or **Add to Home Screen** in Safari, or the install button in Chrome's address bar. The app suggests it once in each browser that can. In Chrome and Edge, the arrow in the installed app's title bar moves the tabs up next to the window buttons. Once opened there, it explains what is wrong when it can't reach the server, for example because Tailscale is off, instead of showing the browser's error page. Only the app's own files are kept on the device, never contacts or messages.
 
+On Android, Chrome keeps installed apps between solid status and gesture bars. To let Curtain run behind both, as it does in a browser tab, open `chrome://flags/#web-app-short-edges-cutout-mode` in Chrome, choose **Enabled (Standalone also enabled)** and relaunch. It is an experimental Chrome setting: it affects other installed web apps too, and Chrome may change or remove it. On Android 17 it also has a drawback: in the light theme, a black area flashes behind the keyboard as it opens.
+
 ## How it works
 
 ### Classifier
