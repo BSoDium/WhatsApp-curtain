@@ -2487,9 +2487,9 @@ the status bar it ignores the page's `theme-color` tags.
   - Nothing a page or manifest can set removed it on an emulator with Chromium 159:
     `interactive-widget`, `minimal-ui`, `fullscreen` and `requestFullscreen` all showed it.
   - `chrome://flags/#web-app-short-edges-cutout-mode` set to "Enabled (Standalone also
-    enabled)" did remove it there, in both themes, because the app is then drawn edge to
-    edge like a tab. That is up to each user, so
-    [#199](https://github.com/BSoDium/WhatsApp-curtain/issues/199) waits for Chrome.
+    enabled)" removed it on that emulator (Android 16) but not on a Pixel 7 with Android
+    17, although the page did run behind both bars there. The cause isn't known, so
+    [#199](https://github.com/BSoDium/WhatsApp-curtain/issues/199) stays open.
 - **The keyboard height leaves out the gesture bar.** On a page drawn behind that bar,
   `boundingRect` said 312 px where the keyboard covered 336, so `keyboardOverlay.ts` adds
   the bottom safe area.
