@@ -8,13 +8,16 @@ type Chat = Pick<LlmClient, 'chat'>;
 interface SingleModelOptions {
   cancelled: AbortSignal;
   retryWaitMs?: number;
+  patienceMs?: number;
 }
 
 const logger = createLogger('single-model-client');
 
-// Long enough for a limit counted per minute to ease.
 const RETRY_WAIT_MS = 20_000;
-const MAX_ATTEMPTS = 3;
+// More than a minute, since free plans count tokens per minute and one or two messages can use them all.
+const PATIENCE_MS = 70_000;
+// Requests that time out use up the patience by themselves.
+const MIN_ATTEMPTS = 3;
 
 /** The model to ask for by name, to get the one behind this reply again. Only a router answers with another one than it was asked for. */
 export function modelBehind({ router, answeredBy, model }: ModelSource): string {
@@ -25,15 +28,17 @@ export function modelBehind({ router, answeredBy, model }: ModelSource): string 
  * A client whose first reply decides which model gives all the others, for
  * comparing verdicts with each other. Behind a router, or with a local
  * fallback, each call could otherwise get a different model. The chosen one is
- * asked again when it fails, never replaced; once it has failed that often,
- * later calls fail at once, so a used-up quota doesn't make them all wait.
+ * asked again when it fails, never replaced; once it has failed for longer than
+ * a limit per minute lasts, later calls fail at once, so a used-up daily quota
+ * doesn't make them all wait.
  */
-export function createSingleModelClient(first: Chat, clientFor: (backend: ModelSource['backend']) => Chat, { cancelled, retryWaitMs = RETRY_WAIT_MS }: SingleModelOptions): Chat {
+export function createSingleModelClient(first: Chat, clientFor: (backend: ModelSource['backend']) => Chat, { cancelled, retryWaitMs = RETRY_WAIT_MS, patienceMs = PATIENCE_MS }: SingleModelOptions): Chat {
   let chosen: { model: string; client: Chat } | null = null;
   let givenUp: Error | null = null;
 
   async function askChosen({ model, client }: { model: string; client: Chat }, request: ChatRequest): Promise<ChatResponse> {
     if (givenUp) throw givenUp;
+    const startedAt = Date.now();
     for (let attempt = 1; ; attempt++) {
       try {
         return await client.chat({ ...request, model });
@@ -41,7 +46,7 @@ export function createSingleModelClient(first: Chat, clientFor: (backend: ModelS
         if (cancelled.aborted) throw err;
         const error = err instanceof Error ? err.message : String(err);
         logger.warn({ model, attempt, error }, 'the model chosen for this comparison failed');
-        if (attempt === MAX_ATTEMPTS) {
+        if (attempt >= MIN_ATTEMPTS && Date.now() - startedAt >= patienceMs) {
           givenUp = new Error(`${model} stopped answering: ${error}`, { cause: err });
           throw givenUp;
         }

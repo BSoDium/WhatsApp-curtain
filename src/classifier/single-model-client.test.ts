@@ -12,13 +12,13 @@ function reply(source: ModelSource): ChatResponse {
   return { message: { content: '{}' }, source };
 }
 
-function setUp(answer: (asked: string[]) => ChatResponse, source = ROUTED) {
+function setUp(answer: (asked: string[]) => ChatResponse, limits: { patienceMs?: number } = { patienceMs: 0 }) {
   const asked: string[] = [];
   const backends: string[] = [];
   let firstCalls = 0;
-  const first = { chat: async () => ((firstCalls += 1), reply(source)) };
+  const first = { chat: async () => ((firstCalls += 1), reply(ROUTED)) };
   const clientFor = (backend: ModelSource['backend']) => (backends.push(backend), { chat: async ({ model }: ChatRequest) => (asked.push(model), answer(asked)) });
-  return { asked, backends, firstCalls: () => firstCalls, client: createSingleModelClient(first, clientFor, { cancelled: signal, retryWaitMs: 1 }) };
+  return { asked, backends, firstCalls: () => firstCalls, client: createSingleModelClient(first, clientFor, { cancelled: signal, retryWaitMs: 1, ...limits }) };
 }
 
 test('asks the model that gave the first reply for every later one, by name', async () => {
@@ -45,6 +45,25 @@ test('tries the same model again, then fails at once instead of making every cal
   const callsBefore = asked.length;
   await assert.rejects(client.chat(REQUEST), /stopped answering/);
   assert.equal(asked.length, callsBefore);
+});
+
+test('waits out a limit counted per minute', async (t) => {
+  const MINUTE_MS = 60_000;
+  const ATTEMPT_MS = 20_000;
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { client, asked } = setUp(
+    () => {
+      t.mock.timers.tick(ATTEMPT_MS);
+      if (Date.now() <= MINUTE_MS) throw new Error('rate limited');
+      return reply(ROUTED);
+    },
+    {},
+  );
+  await client.chat(REQUEST);
+
+  await client.chat(REQUEST);
+
+  assert.equal(asked.length, 4);
 });
 
 test("only a router's answer names another model than the one asked for", () => {

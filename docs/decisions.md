@@ -2914,6 +2914,9 @@ said the opposite, and lost, even when the model's reason quoted it.
   judged by six models and compared their opinions rather than the rules. The model that
   answers first is asked for by name afterwards, and never replaced. When it stops
   answering, the rest is reported as not checked.
+- **It is given more than a minute to answer again.** Groq's free `gpt-oss-120b` takes
+  8,000 tokens a minute, about two messages with a long policy. The test used to give up
+  after 40 seconds, so every message after the first two calls failed.
 
 ## Shadow mode for one contact
 
