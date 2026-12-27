@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type TransitionEvent } from 'react';
 import { getGlassEngine } from '@/components/liquid-glass/engine';
 import { Switch } from '@/components/ui/switch';
 import { SwitchLens, type SwitchLensInput } from '@/components/SwitchLens';
 import { CSS_SWITCH_LOOK } from '@/lib/cssSwitchLook';
+import { hapticTick } from '@/lib/haptics';
 import { useSolidGlass } from '@/lib/solidGlass';
 import { endDrag, moveGesture, startGesture, type SwitchGesture } from '@/lib/switchGesture';
 import { KNOB_TRAVEL_PX } from '@/lib/switchShape';
@@ -14,7 +15,7 @@ interface ModerationSwitchProps {
   label: string;
   checked: boolean;
   disabled?: boolean;
-  onCheckedChange: (checked: boolean) => Promise<void>;
+  onCheckedChange: (checked: boolean) => void | Promise<unknown>;
   onHeldChange?: (held: boolean) => void;
 }
 
@@ -35,8 +36,8 @@ function swallowNextClick(): void {
 
 /**
  * A switch for long lists: plain CSS at rest, the kit's glass while it is
- * pressed, dragged or moving. `GlassSwitch` keeps a canvas for as long as it is
- * on the page, and stops the list from scrolling under a thumb that lands on it.
+ * pressed, dragged or moving. The kit's own switch keeps a canvas for as long as
+ * it is on the page, and stops the list from scrolling under a thumb that lands on it.
  */
 export function ModerationSwitch({ label, checked, disabled, onCheckedChange, onHeldChange }: ModerationSwitchProps) {
   const solid = useSolidGlass();
@@ -46,6 +47,10 @@ export function ModerationSwitch({ label, checked, disabled, onCheckedChange, on
   const lensInput = useRef<SwitchLensInput>({ on: checked, pressed: false, dragPosition: null });
   const gesture = useRef<{ pointerId: number; state: SwitchGesture } | null>(null);
   const pressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Callers disable the control while they save, which would take the keyboard focus away.
+  const locked = disabled && !saving;
+  // Without glass there is no lens to tell when the thumb arrives.
+  const plainThumbMoving = useRef(false);
   const hasGlass = !solid && getGlassEngine() !== null;
 
   useEffect(() => () => clearTimeout(pressTimer.current), []);
@@ -66,6 +71,7 @@ export function ModerationSwitch({ label, checked, disabled, onCheckedChange, on
   function change(next: boolean): void {
     raiseLens();
     lensInput.current.on = next;
+    plainThumbMoving.current = !hasGlass;
     void request(next);
   }
 
@@ -73,7 +79,7 @@ export function ModerationSwitch({ label, checked, disabled, onCheckedChange, on
   const handleLostRelease = useStableCallback((event: globalThis.PointerEvent) => void release(event));
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>): void {
-    if (!hasGlass || disabled || event.button !== 0 || gesture.current) return;
+    if (!hasGlass || locked || event.button !== 0 || gesture.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     gesture.current = { pointerId: event.pointerId, state: startGesture(event.clientX, event.timeStamp, shown) };
     onHeldChange?.(true);
@@ -113,16 +119,24 @@ export function ModerationSwitch({ label, checked, disabled, onCheckedChange, on
     if (next !== shown) change(next);
   }
 
+  function handleTransitionEnd(event: TransitionEvent<HTMLButtonElement>): void {
+    // The track's change of colour ends here too.
+    if (event.target === event.currentTarget || !plainThumbMoving.current) return;
+    plainThumbMoving.current = false;
+    hapticTick();
+  }
+
   return (
     <span data-glass-switch={lens ? '' : undefined} className="relative inline-flex shrink-0 rounded-full has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
       <Switch
         aria-label={label}
         title={label}
         checked={shown}
-        disabled={disabled}
+        disabled={locked}
         aria-busy={saving}
         onCheckedChange={change}
         onClick={(event) => event.stopPropagation()}
+        onTransitionEnd={handleTransitionEnd}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

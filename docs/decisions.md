@@ -2151,7 +2151,7 @@ and "Not blocked" on every line hid the few contacts that needed a look.
 stay pinned and collapse, which took a third of the screen and a scroll-driven
 `--collapse` mechanism.
 
-**Rows use `ModerationSwitch`, not `GlassSwitch`.** A glass switch keeps its own canvas
+**Rows use `ModerationSwitch`, not the kit's switch.** The kit's keeps its own canvas
 and sets `touch-action: none`, so one per contact would cost a canvas each and stop the
 list from scrolling when a touch lands on a switch. The rows were plain CSS for that
 reason, but then they neither turned to glass nor could be dragged, unlike the switches in
@@ -2425,6 +2425,18 @@ keeps its own title bar.
   first. It can't be dismissed: updating is one tap, and an old page may not get along
   with a newer server.
 
+## Vibrations on phones
+
+- **Switches and the profile bubble only** (`haptics.ts`). Ticks on tabs, selects and
+  main buttons came first, and were too much: they worked against the smoothness of the
+  glass.
+- **A switch ticks when its thumb reaches the other end**, not on the tap. Dragged slowly,
+  it says nothing until it gets there, and nothing if it turns back. The kit's own switch
+  doesn't report where its thumb is, so every switch is now `ModerationSwitch`.
+- **Android only.** Safari has never had the Vibration API, and iOS 26.5 closed the
+  trick of clicking a hidden switch from code. What still works there lays an invisible
+  switch over each control, which would take the drags and presses of the glass.
+
 ## System bars of the installed app on Android
 
 In dark mode the bar with the gesture handle stayed white. Chrome fills that bar with
@@ -2460,9 +2472,15 @@ the status bar it ignores the page's `theme-color` tags.
 - **Where the bar stays solid, contents fade out just above it** (`BottomEdgeFade`)
   instead of ending in a hard cut. A bottom inset means that the page reaches behind the
   bar, so the fade is sized from it and disappears there with no browser detection.
-- **Only the bottom edge shows contents behind it.** The page starts below the status
-  bar, or the sticky search field would run into the clock. Anything placed at a screen
-  edge uses the `--safe-*` and `--floating-bottom` variables in `index.css`.
+- **Contents scroll behind the status bar too, where the browser allows it.** They show
+  blurred through the small title and the search field, or the text would run into the
+  clock. With no top inset both stay solid, to match the solid bar above them: each look
+  is sized from the inset, like the fade below. Anything placed at a screen edge uses the
+  `--safe-*` and `--floating-bottom` variables in `index.css`.
+- **Chrome's change is followed in
+  [#193](https://github.com/BSoDium/WhatsApp-curtain/issues/193).** On 26 December 2026
+  it was still off by default in version 162, and `display: fullscreen` is no way around
+  it, since that hides the bars.
 - An app that is already installed changes only when Chrome next refreshes it, up to
   about a day later; reinstalling it is immediate.
 
