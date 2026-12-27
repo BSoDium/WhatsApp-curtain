@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from './api';
 import { subscribeControlEvents } from './controlEvents';
 import { errorMessage } from './errorMessage';
-import { trackSave, type SaveResult } from './saveFeedback';
+import { modelChainOf } from './modelChain';
+import { trackSave, type SavedChange, type SaveResult } from './saveFeedback';
+import { isSameValue, settingChange } from './settingChange';
 import type { Setting } from './types';
 
 // Fetches on mount and stays live via SSE, so an edit from another browser tab shows up without reopening the page.
@@ -74,12 +76,15 @@ export function useSettingsList() {
   // A secret is only ever listed as a mask, so replacing one leaves the settings unchanged; this tells that it happened.
   const [secretSaves, setSecretSaves] = useState(0);
   const hasLoaded = useRef(false);
+  // What the server last said, for saves that are queued or undone after the render they came from.
+  const latest = useRef<Setting[]>([]);
 
   const refresh = useCallback(async function refresh() {
     // Only the first load swaps the list for a loading state; a background refresh would unmount every section and reset the scroll position.
     if (!hasLoaded.current) setLoading(true);
     try {
-      setSettings(await apiFetch<Setting[]>('/api/settings'));
+      latest.current = await apiFetch<Setting[]>('/api/settings');
+      setSettings(latest.current);
       hasLoaded.current = true;
       setError(null);
     } catch (err: unknown) {
@@ -90,8 +95,12 @@ export function useSettingsList() {
   }, []);
 
   const save = useCallback(
-    async function save(setting: Setting, value: string): Promise<boolean> {
+    async function save(setting: Setting, value: string, confirm = true): Promise<boolean> {
+      const current = latest.current.find(({ key }) => key === setting.key) ?? setting;
+      if (isSameValue(current, value)) return true;
       const { ok } = await trackSave({
+        confirm,
+        change: settingChange(latest.current, current, value, (previous) => save(setting, previous)),
         key: settingSaveKey(setting.key),
         failureMessage: `Couldn't save ${setting.label}`,
         run: async () => {
@@ -116,7 +125,11 @@ export function useSettingsList() {
 
   const saveModelChain = useCallback(
     async function saveModelChain(models: string[]): Promise<boolean> {
+      const previous = modelChainOf(latest.current);
+      if (previous.join() === models.join()) return true;
+      const change: SavedChange = { label: 'Models', outcome: 'Saved', from: previous.join(), to: models.join(), restore: () => saveModelChain(previous) };
       const { ok } = await trackSave({
+        change,
         key: MODEL_CHAIN_SAVE_KEY,
         failureMessage: "Couldn't save your models",
         run: async () => {

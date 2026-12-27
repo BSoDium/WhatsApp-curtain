@@ -223,7 +223,7 @@ function App() {
   }, [policyDraft]);
 
   const saveToast = (shown: boolean) => (
-    <SaveToast state={saveFeedbackState} shown={shown} onDismiss={saveFeedback.dismissFailures} onUpdate={updateAvailable ? () => window.location.reload() : undefined} />
+    <SaveToast state={saveFeedbackState} shown={shown} onDismiss={saveFeedback.dismissFailures} onHold={saveFeedback.holdConfirmation} onRelease={saveFeedback.releaseConfirmation} onUpdate={updateAvailable ? () => window.location.reload() : undefined} />
   );
 
   const isDesktop = useMediaQuery(DESKTOP_QUERY);

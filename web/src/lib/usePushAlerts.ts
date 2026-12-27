@@ -45,6 +45,7 @@ export function usePushAlerts(): PushAlerts {
       }
       await trackSave({
         key: PUSH_SAVE_KEY,
+        change: { label: 'Alerts on this device', outcome: enabled ? 'Turned on' : 'Turned off', from: String(!enabled), to: String(enabled), restore: () => setEnabled(!enabled) },
         failureMessage: `Couldn't turn ${enabled ? 'on' : 'off'} alerts on this device`,
         run: async () => {
           try {

@@ -2549,6 +2549,14 @@ carries the warning itself.
   meanwhile, or it would cover the policy's Save button on phones.
 - Retry sends the change again. The old banner's Retry only reloaded the settings,
   which cleared the error and lost the edit.
+- In Settings it names what changed and offers Undo for six seconds, longer while it is
+  pointed at or focused: a plain "Saved" after a stray tap told nobody what they had
+  touched. Undo saves the old value through the same path, so it can fail and be retried
+  like any save. Changing the value back by hand also reads "Undone".
+- No Undo for the API key, whose old value never reaches the browser, nor for the API
+  address while a key is saved: the server drops the key with the old address.
+- Nothing is sent, and nothing is shown, when the value is the one already saved
+  (`isSameValue`): 3.0 typed over 3, or a list of models put back as it was.
 - Unblock and reset don't get a "Saved": an unblock that WhatsApp refuses still
   answers with a success status, and only its message says otherwise.
 - It is the glass of the phone's tab bar, tinted and frosted enough to read over a

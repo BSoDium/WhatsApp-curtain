@@ -17,29 +17,35 @@ const meta = {
       </div>
     ),
   ],
-  args: { state: { phase: 'idle', pending: 0, failures: [] }, onDismiss: fn() },
+  args: { state: { phase: 'idle', pending: 0, confirmation: null, failures: [] }, onDismiss: fn() },
 } satisfies Meta<typeof SaveToast>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Saving: Story = { args: { state: { phase: 'saving', pending: 1, failures: [] } } };
+export const Saving: Story = { args: { state: { phase: 'saving', pending: 1, confirmation: null, failures: [] } } };
 
-export const Saved: Story = { args: { state: { phase: 'saved', pending: 0, failures: [] } } };
+export const Saved: Story = { args: { state: { phase: 'saved', pending: 0, confirmation: null, failures: [] } } };
 
-export const Failed: Story = { args: { state: { phase: 'idle', pending: 0, failures: [FAILURE] } } };
+const CHANGE = { key: 'b', label: 'Reject nuisance calls', outcome: 'Turned off', from: '1' };
+
+export const SavedWithUndo: Story = { args: { state: { phase: 'saved', pending: 0, confirmation: { ...CHANGE, undo: fn(async () => {}) }, failures: [] } } };
+
+export const Undone: Story = { args: { state: { phase: 'saved', pending: 0, confirmation: { ...CHANGE, outcome: 'Undone' }, failures: [] } } };
+
+export const Failed: Story = { args: { state: { phase: 'idle', pending: 0, confirmation: null, failures: [FAILURE] } } };
 
 export const LongFailure: Story = {
   args: {
     state: {
       phase: 'idle',
-      pending: 0,
+      pending: 0, confirmation: null,
       failures: [{ ...FAILURE, message: "Couldn't save the unanswered call threshold for Alexandrine Beaumont-Delacroix", reason: 'Something went wrong on the server. Try again in a moment.' }],
     },
   },
 };
 
-export const SeveralFailed: Story = { args: { state: { phase: 'idle', pending: 0, failures: [FAILURE, { ...FAILURE, key: 'b' }] } } };
+export const SeveralFailed: Story = { args: { state: { phase: 'idle', pending: 0, confirmation: null, failures: [FAILURE, { ...FAILURE, key: 'b' }] } } };
 
 export const UpdateAvailable: Story = { args: { onUpdate: fn() } };
 

@@ -4,7 +4,7 @@ import { SaveStatus } from './SaveStatus';
 const meta = {
   title: 'Components/SaveStatus',
   component: SaveStatus,
-  args: { state: { phase: 'saved', pending: 0, failures: [] }, updateAvailable: true },
+  args: { state: { phase: 'saved', pending: 0, confirmation: null, failures: [] }, updateAvailable: true },
 } satisfies Meta<typeof SaveStatus>;
 
 export default meta;
