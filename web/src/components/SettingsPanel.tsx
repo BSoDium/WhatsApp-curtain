@@ -32,6 +32,7 @@ import { useModelTest } from '@/lib/useModelTest';
 import { MODEL_CHAIN_SAVE_KEY, settingSaveKey, useSettingsList } from '@/lib/useSettings';
 import { APPEARANCE_TITLE, layOutSettings, NOTIFICATIONS_TITLE, type SettingsGroup } from '@/lib/settingsLayout';
 import { chooseGlassLook, testGlassSpeed, useGlassState } from '@/lib/solidGlass';
+import { isSameValue } from '@/lib/settingChange';
 import { SHADOW_MODE_KEY } from '@/lib/useShadowMode';
 import type { Setting } from '@/lib/types';
 
@@ -227,7 +228,9 @@ function SettingField({ setting, pending, modelLists, invalid, noteId, onSave, o
         onValidationChange(undefined);
       }}
       onBlur={() => {
-        const unchanged = draft === editableValue(setting, setting.value);
+        const saved = editableValue(setting, setting.value);
+        const unchanged = draft === saved || isSameValue(setting, draft);
+        if (unchanged) setDraft(saved);
         const validationError = unchanged ? undefined : clientValidationError(setting, draft);
         onValidationChange(validationError);
         if (unchanged || validationError) return;
@@ -367,7 +370,7 @@ export function SettingsPanel({ isDesktop, ghosted = false }: SettingsPanelProps
     const zone = settings.find(({ key }) => key === RECAP_TIME_ZONE_KEY);
     const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const aboutRecap = setting.key === RECAP_SWITCH_KEY || setting.key === RECAP_DAY_KEY;
-    if (aboutRecap && zone && zone.value !== here && !(await save(zone, here))) return false;
+    if (aboutRecap && zone && zone.value !== here && !(await save(zone, here, false))) return false;
     return save(setting, value);
   }
 

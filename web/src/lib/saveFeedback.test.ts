@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSaveFeedback, SAVED_CONFIRMATION_MS } from './saveFeedback';
+import { createSaveFeedback, SAVED_CONFIRMATION_MS, UNDO_OFFER_MS } from './saveFeedback';
 
 const LONGER_THAN_SLOW_MS = 1000;
 
@@ -102,6 +102,77 @@ describe('createSaveFeedback', () => {
     const [failure] = feedback.getState().failures;
     await Promise.all([failure.retry(), failure.retry()]);
     expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  describe('with a named change', () => {
+    function switchable(initial: string) {
+      const feedback = createSaveFeedback();
+      const sent: string[] = [];
+      let stored = initial;
+      const set = async (to: string): Promise<void> => {
+        const from = stored;
+        await feedback.trackSave({
+          key: 'a',
+          failureMessage: 'x',
+          change: { label: 'Debug mode', outcome: 'Saved', from, to, restore: () => set(from) },
+          run: async () => {
+            sent.push(to);
+            stored = to;
+          },
+        });
+      };
+      return { feedback, sent, set, confirmation: () => feedback.getState().confirmation };
+    }
+
+    it('offers to undo for longer than a plain confirmation lasts', async () => {
+      const { feedback, set, confirmation } = switchable('0');
+      await set('1');
+      expect(confirmation()).toMatchObject({ label: 'Debug mode', outcome: 'Saved' });
+      vi.advanceTimersByTime(UNDO_OFFER_MS - 1);
+      expect(feedback.getState().phase).toBe('saved');
+      vi.advanceTimersByTime(1);
+      expect(feedback.getState()).toMatchObject({ phase: 'idle', confirmation: null });
+    });
+
+    it('saves the old value once for a double press, and says it is undone', async () => {
+      const { feedback, sent, set, confirmation } = switchable('0');
+      await set('1');
+      const { undo } = confirmation()!;
+      await Promise.all([undo?.(), undo?.()]);
+      expect(sent).toEqual(['1', '0']);
+      expect(confirmation()).toMatchObject({ outcome: 'Undone' });
+      expect(confirmation()?.undo).toBeUndefined();
+      vi.advanceTimersByTime(SAVED_CONFIRMATION_MS);
+      expect(feedback.getState().phase).toBe('idle');
+    });
+
+    it('counts changing it back by hand as undone, and the next change as a new one', async () => {
+      const { set, confirmation } = switchable('0');
+      await set('1');
+      await set('0');
+      expect(confirmation()?.outcome).toBe('Undone');
+      await set('1');
+      expect(confirmation()?.outcome).toBe('Saved');
+      expect(confirmation()?.undo).toBeDefined();
+    });
+
+    it('goes when there is nothing left to undo', async () => {
+      const feedback = createSaveFeedback();
+      await feedback.trackSave({ key: 'a', failureMessage: 'x', change: { label: 'A', outcome: 'Saved', from: '0', to: '1', restore: async () => {} }, run: async () => {} });
+      await feedback.getState().confirmation?.undo?.();
+      expect(feedback.getState()).toMatchObject({ phase: 'idle', confirmation: null });
+    });
+
+    it('stays while it is held', async () => {
+      const { feedback, set } = switchable('0');
+      await set('1');
+      feedback.holdConfirmation();
+      vi.advanceTimersByTime(UNDO_OFFER_MS * 5);
+      expect(feedback.getState().phase).toBe('saved');
+      feedback.releaseConfirmation();
+      vi.advanceTimersByTime(UNDO_OFFER_MS);
+      expect(feedback.getState().phase).toBe('idle');
+    });
   });
 
   it('leaves out the confirmation when asked to', async () => {

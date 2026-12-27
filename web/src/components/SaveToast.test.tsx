@@ -6,7 +6,7 @@ import { SaveToast } from './SaveToast';
 
 vi.mock('@/lib/solidGlass', () => ({ useSolidGlass: () => true }));
 
-const IDLE: SaveFeedbackState = { phase: 'idle', pending: 0, failures: [] };
+const IDLE: SaveFeedbackState = { phase: 'idle', pending: 0, confirmation: null, failures: [] };
 const FAILURE: SaveFailure = { key: 'a', message: "Couldn't save History limit", reason: 'Settings store is locked', retry: async () => {} };
 const UPDATE = vi.fn();
 
@@ -43,4 +43,13 @@ test('a save under way takes the place of the update', async () => {
   await show(IDLE, UPDATE);
   await show({ ...IDLE, phase: 'saved' }, UPDATE);
   await vi.waitFor(() => expect(buttonNames()).toEqual([]));
+});
+
+test('names the change and offers to undo it', async () => {
+  const undo = vi.fn(async () => {});
+  await show({ ...IDLE, phase: 'saved', confirmation: { key: 'a', label: 'Shadow mode', outcome: 'Turned off', from: '1', undo } });
+  expect(document.body.textContent).toContain('Shadow modeTurned off');
+  expect(buttonNames()).toEqual(['Undo: Shadow mode']);
+  await act(async () => document.querySelector('button')?.click());
+  expect(undo).toHaveBeenCalledOnce();
 });

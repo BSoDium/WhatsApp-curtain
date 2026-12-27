@@ -3,6 +3,8 @@ import { errorMessage } from './errorMessage';
 // A save that settles faster than this goes straight to "Saved", rather than flashing a spinner first.
 const SLOW_SAVE_MS = 400;
 export const SAVED_CONFIRMATION_MS = 2000;
+// Long enough to read what changed, see that it was a slip, and reach the button.
+export const UNDO_OFFER_MS = 6000;
 
 export interface SaveFailure {
   key: string;
@@ -11,9 +13,29 @@ export interface SaveFailure {
   retry: () => Promise<void>;
 }
 
+/** What a save changed, for a confirmation that names it. */
+export interface SavedChange {
+  label: string;
+  outcome: string;
+  from: string;
+  to: string;
+  // Left out when the old value can't be brought back.
+  restore?: () => Promise<unknown>;
+}
+
+export interface SaveConfirmation {
+  key: string;
+  label: string;
+  outcome: string;
+  from: string;
+  undo?: () => Promise<void>;
+}
+
 export interface SaveFeedbackState {
   phase: 'idle' | 'saving' | 'saved';
   pending: number;
+  // The last named change, until the pill goes.
+  confirmation: SaveConfirmation | null;
   failures: readonly SaveFailure[];
 }
 
@@ -24,12 +46,13 @@ interface TrackedSave<T> {
   run: () => Promise<T>;
   // False when success is already reported elsewhere.
   confirm?: boolean;
+  change?: SavedChange;
 }
 
 export type SaveResult<T> = { ok: true; value: T } | { ok: false; reason: string };
 
 export function createSaveFeedback() {
-  let state: SaveFeedbackState = { phase: 'idle', pending: 0, failures: [] };
+  let state: SaveFeedbackState = { phase: 'idle', pending: 0, confirmation: null, failures: [] };
   let slowTimer: ReturnType<typeof setTimeout> | undefined;
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
   const latestAttempt = new Map<string, symbol>();
@@ -44,17 +67,49 @@ export function createSaveFeedback() {
     if (state.failures.some((failure) => failure.key === key)) update({ failures: state.failures.filter((failure) => failure.key !== key) });
   }
 
-  function confirmSaved(): void {
+  function startSavedTimer(): void {
     clearTimeout(savedTimer);
-    update({ phase: 'saved' });
-    savedTimer = setTimeout(() => {
-      if (state.phase === 'saved') update({ phase: 'idle' });
-    }, SAVED_CONFIRMATION_MS);
+    savedTimer = setTimeout(
+      () => {
+        if (state.phase === 'saved') update({ phase: 'idle', confirmation: null });
+      },
+      state.confirmation?.undo ? UNDO_OFFER_MS : SAVED_CONFIRMATION_MS,
+    );
+  }
+
+  function confirmationOf(key: string, change: SavedChange): SaveConfirmation {
+    const { label, outcome, from, to, restore } = change;
+    const last = state.confirmation;
+    // Also when it was changed back by hand while the pill still offered to.
+    if (last?.key === key && last.undo && last.from === to) return { key, label, outcome: 'Undone', from };
+    if (!restore) return { key, label, outcome, from };
+
+    let used = false;
+    const confirmation: SaveConfirmation = {
+      key,
+      label,
+      outcome,
+      from,
+      undo: async () => {
+        if (used) return;
+        used = true;
+        clearTimeout(savedTimer);
+        await restore();
+        // Nothing was sent when the old value was already back.
+        if (state.confirmation === confirmation) update({ phase: 'idle', confirmation: null });
+      },
+    };
+    return confirmation;
+  }
+
+  function confirmSaved(key: string, change: SavedChange | undefined): void {
+    update({ phase: 'saved', confirmation: change ? confirmationOf(key, change) : null });
+    startSavedTimer();
   }
 
   /** Runs a save and reports it in the app's one save pill. Never throws: a failure is returned, and stays in the pill until it is retried, superseded or dismissed. */
   async function trackSave<T>(save: TrackedSave<T>): Promise<SaveResult<T>> {
-    const { key, failureMessage, run, confirm = true } = save;
+    const { key, failureMessage, run, confirm = true, change } = save;
     const attempt = Symbol(key);
     latestAttempt.set(key, attempt);
     dismissFailure(key);
@@ -88,14 +143,17 @@ export function createSaveFeedback() {
       update({ failures: [...state.failures, failure] });
     }
     if (settled) {
-      if (result.ok && confirm) confirmSaved();
-      else update({ phase: 'idle' });
+      if (result.ok && confirm) confirmSaved(key, change);
+      else update({ phase: 'idle', confirmation: null });
     }
     return result;
   }
 
   return {
     trackSave,
+    // The pill stays while it is pointed at or focused, so that it can't go from under a hand on its way to Undo.
+    holdConfirmation: () => clearTimeout(savedTimer),
+    releaseConfirmation: startSavedTimer,
     dismissFailures: () => update({ failures: [] }),
     getState: () => state,
     subscribe(listener: () => void): () => void {
