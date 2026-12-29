@@ -6,6 +6,11 @@ import { saveFeedback } from '@/lib/saveFeedback';
 import type { AuditLogEntry, Feedback } from '@/lib/types';
 import { FeedbackButtons, type FeedbackActions } from './FeedbackButtons';
 
+// `solidGlass.ts` asks as soon as it is imported.
+vi.hoisted(() => {
+  window.matchMedia ??= (query: string) => Object.assign(new EventTarget(), { matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {} }) as MediaQueryList;
+});
+
 const PASSED: AuditLogEntry = { ...FIXTURE_AUDIT_LOG[0], action: 'none', flagged: false };
 const REMOVED: AuditLogEntry = { ...FIXTURE_AUDIT_LOG[0], action: 'delete+warn' };
 const STILL_PENDING: Feedback = { ...FIXTURE_FEEDBACK_UNDONE, undo: { strikeReverted: true, messageRestored: 'pending', warningWithdrawn: 'pending', contactUnblocked: null, keepingStrike: 0 } };

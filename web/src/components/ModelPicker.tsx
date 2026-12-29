@@ -1,10 +1,9 @@
 import { useRef, useState, type ComponentProps } from 'react';
 import { Plus } from 'lucide-react';
-import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
+import { Popover, PopoverAnchor } from '@/components/ui/popover';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { FLOATING_SURFACE } from '@/lib/floatingCard';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { cn } from '@/lib/utils';
+import { GrowingPopoverContent } from './GrowingPopover';
 import { ModelChoices } from './ModelChoices';
 import { PillButton } from './PillButton';
 
@@ -57,21 +56,19 @@ export function ModelPicker(props: ComponentProps<typeof ModelChoices>) {
       {button}
       {/* Where the button was when it was pressed: each added model pushes the button down, and would take the popover along. */}
       <PopoverAnchor className="pointer-events-none absolute" style={anchor} />
-      <PopoverContent
+      <GrowingPopoverContent
+        open={open}
+        controlRef={buttonRef}
+        beside
         align="start"
-        collisionPadding={16}
         aria-label="Add models"
-        className={cn('h-96 max-h-(--radix-popover-content-available-height) w-90 gap-0 overflow-hidden rounded-3xl p-0', FLOATING_SURFACE)}
+        className="h-96 max-h-(--radix-popover-content-available-height) w-90"
         onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          buttonRef.current?.focus();
-        }}
         // The button closes it by itself. Closing here as well would let its click open it again.
         onInteractOutside={(event) => buttonRef.current?.contains(event.target as Node) && event.preventDefault()}
       >
         <ModelChoices {...props} />
-      </PopoverContent>
+      </GrowingPopoverContent>
     </Popover>
   );
 }

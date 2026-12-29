@@ -1,13 +1,14 @@
-import { useRef, useState, type ComponentProps } from 'react';
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { useState, type ComponentProps } from 'react';
+import { PopoverTitle } from '@/components/ui/popover';
 import { formatTimestamp } from '@/lib/activity';
 import { BLOCK_PRESETS, daysFrom, NO_END_LABEL } from '@/lib/blockEnd';
-import { FLOATING_SURFACE } from '@/lib/floatingCard';
+import { focusContent } from '@/lib/popoverFocus';
 import type { BlockState } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { BlockMenu } from './BlockMenu';
 import { BlockUntilForm } from './BlockUntilForm';
 import { GlassActionPill } from './GlassActionPill';
+import { GrowingPopover } from './GrowingPopover';
 import { PillButton } from './PillButton';
 import { SmoothHeight } from './SmoothHeight';
 import { SettingRow } from './SettingRow';
@@ -77,7 +78,6 @@ export function BlockSection({ block, canBlock, onBlock, onUnblock }: BlockSecti
 // Two full rows where the five don't fit on one, rather than one left over on a line of its own.
 function BlockChoices({ pending, onBlock }: { pending: boolean; onBlock: (unblockAt: number | null) => void }) {
   const [dateOpen, setDateOpen] = useState(false);
-  const formRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className={cn('grid grid-cols-6 gap-2 @min-[26rem]:flex', FADE_IN)}>
@@ -86,34 +86,29 @@ function BlockChoices({ pending, onBlock }: { pending: boolean; onBlock: (unbloc
           {label}
         </Choice>
       ))}
-      <Popover open={dateOpen} onOpenChange={setDateOpen}>
-        <PopoverTrigger asChild>
+      <GrowingPopover
+        open={dateOpen}
+        onOpenChange={setDateOpen}
+        trigger={
           <Choice className="col-span-3" aria-label="Block until a date" disabled={pending}>
             Until…
           </Choice>
-        </PopoverTrigger>
-        <PopoverContent
-          ref={formRef}
-          align="start"
-          collisionPadding={16}
-          aria-label="Block until a date"
-          className={cn('rounded-2xl p-3', FLOATING_SURFACE)}
-          // Focus on the first field would mark its month as if it were being edited.
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            formRef.current?.focus();
+        }
+        align="start"
+        aria-label="Block until a date"
+        className="w-80 gap-2.5 p-3"
+        // Focus on the first field would mark its month as if it were being edited.
+        onOpenAutoFocus={focusContent}
+      >
+        <PopoverTitle className="px-0.5">Block until</PopoverTitle>
+        <BlockUntilForm
+          submitLabel="Block until then"
+          onSubmit={(unblockAt) => {
+            setDateOpen(false);
+            onBlock(unblockAt);
           }}
-        >
-          <PopoverTitle className="px-0.5">Block until</PopoverTitle>
-          <BlockUntilForm
-            submitLabel="Block until then"
-            onSubmit={(unblockAt) => {
-              setDateOpen(false);
-              onBlock(unblockAt);
-            }}
-          />
-        </PopoverContent>
-      </Popover>
+        />
+      </GrowingPopover>
       <Choice className="col-span-3" aria-label="Block with no end date" disabled={pending} onClick={() => onBlock(null)}>
         {NO_END_LABEL}
       </Choice>

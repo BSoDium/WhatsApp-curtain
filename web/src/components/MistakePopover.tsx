@@ -1,16 +1,17 @@
-import { useLayoutEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { PopoverDescription, PopoverTitle } from '@/components/ui/popover';
 import { errorMessage } from '@/lib/errorMessage';
-import { FLOATING_CARD } from '@/lib/floatingCard';
 import { isRemoved, isUndoPending, mistakePrompt, undoTitle } from '@/lib/feedback';
 import { trackSave } from '@/lib/saveFeedback';
+import { focusContent } from '@/lib/popoverFocus';
 import type { AuditLogEntry } from '@/lib/types';
 import { useFrozenWhile } from '@/lib/useFrozenWhile';
 import { cn } from '@/lib/utils';
 import { FieldNote } from './FieldNote';
+import { GrowingPopover } from './GrowingPopover';
 import { SmoothHeight } from './SmoothHeight';
 import { UndoSummary } from './UndoSummary';
 
@@ -35,34 +36,32 @@ export function MistakePopover({ trigger, entry, ...props }: MistakePopoverProps
   const [open, setOpen] = useState(false);
   // Each opening starts afresh, even one that interrupts the closing animation.
   const [visit, setVisit] = useState(0);
+  const openNow = useRef(false);
   const undo = entry.feedback?.undo;
 
   function handleOpenChange(next: boolean): void {
+    openNow.current = next;
     setOpen(next);
     if (next) setVisit((current) => current + 1);
   }
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent
-        align="end"
-        collisionPadding={16}
-        // Without it the popover stays afloat over the header once its row has scrolled away.
-        hideWhenDetached
-        aria-label={undo ? undoTitle(undo) : (props.marked && prompt.markedTitle) || prompt.title}
-        className={cn('w-80 max-w-[calc(100vw-2rem)]', FLOATING_CARD)}
-        // Focusing the note would bring up a phone's keyboard over the text.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).focus();
-        }}
-      >
-        <SmoothHeight key={visit}>
-          <MistakeContent entry={entry} onClose={() => setOpen(false)} {...props} />
-        </SmoothHeight>
-      </PopoverContent>
-    </Popover>
+    <GrowingPopover
+      open={open}
+      onOpenChange={handleOpenChange}
+      trigger={trigger}
+      align="end"
+      // Without it the popover stays afloat over the header once its row has scrolled away.
+      hideWhenDetached
+      aria-label={undo ? undoTitle(undo) : (props.marked && prompt.markedTitle) || prompt.title}
+      className="w-80 p-4"
+      // Focusing the note would bring up a phone's keyboard over the text.
+      onOpenAutoFocus={focusContent}
+    >
+      <SmoothHeight key={visit}>
+        <MistakeContent entry={entry} openNow={openNow} onClose={() => handleOpenChange(false)} {...props} />
+      </SmoothHeight>
+    </GrowingPopover>
   );
 }
 
@@ -78,7 +77,7 @@ function ActionButton({ working, busy, className, children, ...props }: Componen
 
 type Request = 'submit' | 'retry' | 'remove';
 
-function MistakeContent({ entry: latestEntry, marked: latestMarked, onSubmit, onRemove, onClose }: Omit<MistakePopoverProps, 'trigger'> & { onClose: () => void }) {
+function MistakeContent({ entry: latestEntry, marked: latestMarked, onSubmit, onRemove, openNow, onClose }: Omit<MistakePopoverProps, 'trigger'> & { openNow: RefObject<boolean>; onClose: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<Request | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +104,8 @@ function MistakeContent({ entry: latestEntry, marked: latestMarked, onSubmit, on
       if (removed) setBusy(null);
       else onClose();
     } catch (err: unknown) {
-      if (!rootRef.current) return reportAfterClosing(err, send);
+      // Still on the page while its glass closes, but no longer to be read.
+      if (!rootRef.current || !openNow.current) return reportAfterClosing(err, send);
       console.error("Couldn't send the feedback", err);
       setError(errorMessage(err));
       setBusy(null);

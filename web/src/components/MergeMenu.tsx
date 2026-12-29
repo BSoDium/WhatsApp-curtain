@@ -1,11 +1,12 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { PopoverTitle } from '@/components/ui/popover';
 import { haveSameName, matchesQuery, numberLabel, numbersOf } from '@/lib/contact';
-import { FLOATING_SURFACE } from '@/lib/floatingCard';
+import { focusFieldWithoutKeyboard } from '@/lib/popoverFocus';
 import type { Contact } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { ContactAvatar } from './ContactAvatar';
+import { GrowingPopover } from './GrowingPopover';
 import { SearchField } from './SearchField';
 
 interface MergeMenuProps {
@@ -19,7 +20,6 @@ interface MergeMenuProps {
 
 // Enough to scroll through; past that, searching is quicker.
 const MAX_SHOWN = 30;
-const TOUCH_QUERY = '(pointer: coarse)';
 const STEP_IN = 'flex min-h-0 flex-1 animate-in flex-col fade-in-0 duration-200 motion-reduce:animate-none';
 
 function describeNumbers(contact: Contact): string {
@@ -30,35 +30,27 @@ function describeNumbers(contact: Contact): string {
 /** Picks the contact that is the same person, then says what merging does before doing it. */
 export function MergeMenu({ contact, candidates, trigger, onMerge }: MergeMenuProps) {
   const [open, setOpen] = useState(false);
-  const contentRef = useRef<HTMLDivElement>(null);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      {/* One height for every step and search, or it would shrink and switch sides of its button while in use. */}
-      <PopoverContent
-        ref={contentRef}
-        align="end"
-        collisionPadding={16}
-        aria-label={`Merge ${contact.name} with another contact`}
-        className={cn('h-96 max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl p-0', FLOATING_SURFACE)}
-        // On a touch screen, focus on the search field would bring up the keyboard over the list.
-        onOpenAutoFocus={(event) => {
-          if (!window.matchMedia(TOUCH_QUERY).matches) return;
-          event.preventDefault();
-          contentRef.current?.focus();
+    <GrowingPopover
+      open={open}
+      onOpenChange={setOpen}
+      trigger={trigger}
+      align="end"
+      aria-label={`Merge ${contact.name} with another contact`}
+      // One height for every step and search, or it would shrink and switch sides of its button while in use.
+      className="h-96 max-h-(--radix-popover-content-available-height) w-80"
+      onOpenAutoFocus={focusFieldWithoutKeyboard}
+    >
+      <MergeSteps
+        contact={contact}
+        candidates={candidates}
+        onMerge={(otherContactId) => {
+          setOpen(false);
+          onMerge(otherContactId);
         }}
-      >
-        <MergeSteps
-          contact={contact}
-          candidates={candidates}
-          onMerge={(otherContactId) => {
-            setOpen(false);
-            onMerge(otherContactId);
-          }}
-        />
-      </PopoverContent>
-    </Popover>
+      />
+    </GrowingPopover>
   );
 }
 
