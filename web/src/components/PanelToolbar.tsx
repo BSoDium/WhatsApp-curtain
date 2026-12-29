@@ -1,18 +1,16 @@
 import { useState } from 'react';
-import { Activity, FileText, Settings, Users, type LucideIcon } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { GlassPill } from '@/components/GlassPill';
 import { GlassLens } from '@/components/liquid-glass/glass-lens';
 import { keepLensDown, LENS_BAR, LENS_HIGHLIGHT } from '@/lib/lensBar';
+import { APP_TABS, panelOf, tabOf } from '@/lib/appTabs';
 import { useSolidGlass } from '@/lib/solidGlass';
 import { useElementSize } from '@/lib/useElementSize';
 import { TITLE_BAR_MORPH } from '@/lib/paneMotion';
 import { cn } from '@/lib/utils';
 import type { PanelName } from '@/lib/urlState';
 
-const CONTACTS = 'contacts';
-
-interface PanelToolbarProps {
+export interface PanelToolbarProps {
   // Floating over the contact list on phones, it has icons above labels, like a native tab bar. In an installed app's title bar it is a little slimmer, to stay level with the window buttons.
   placement: 'header' | 'title-bar' | 'floating';
   // Its tabs are changing size on the way into or out of the title bar.
@@ -20,14 +18,9 @@ interface PanelToolbarProps {
   // null = no panel is open, which selects the contact list.
   openPanel: PanelName | null;
   onSelect: (panel: PanelName | null) => void;
+  // The tab of the page already on screen was pressed.
+  onReselect: () => void;
 }
-
-const TABS: { name: PanelName | typeof CONTACTS; label: string; icon: LucideIcon }[] = [
-  { name: CONTACTS, label: 'Contacts', icon: Users },
-  { name: 'activity', label: 'Activity', icon: Activity },
-  { name: 'policy', label: 'Policy', icon: FileText },
-  { name: 'settings', label: 'Settings', icon: Settings },
-];
 
 const TAB_SIZES = {
   header: 'h-9 px-4 text-sm font-semibold @max-[42rem]/header:px-3',
@@ -45,10 +38,9 @@ const ICON_SIZES = {
   floating: 'size-5.5',
 };
 
-export function PanelToolbar({ placement, morphing = false, openPanel, onSelect }: PanelToolbarProps) {
+export function PanelToolbar({ placement, morphing = false, openPanel, onSelect, onReselect }: PanelToolbarProps) {
   const solid = useSolidGlass();
-  // The recap is reached from Activity, whose tab then leads back to it.
-  const selected = openPanel === 'recap' ? 'activity' : (openPanel ?? CONTACTS);
+  const selected = tabOf(openPanel);
   const [barRef, barSize] = useElementSize();
   const [lensWidth, setLensWidth] = useState(barSize?.width);
   // Each new width sends the lens to its tab again, which would be a flight on every frame of a change of size.
@@ -60,7 +52,7 @@ export function PanelToolbar({ placement, morphing = false, openPanel, onSelect 
         <GlassPill placement={placement === 'floating' ? 'floating' : 'resting'} className={cn(TITLE_BAR_MORPH, placement === 'title-bar' ? 'p-[3px]' : 'p-1', LENS_BAR, 'gap-0.5')}>
           {/* The tabs gain or lose their icons while the pane around them is still moving, and a lens already on its way only looks up its destination again when its value changes. */}
           <GlassLens value={`${selected} ${lensWidth}`} orientation="horizontal" disabled={solid} />
-          {TABS.map(({ name, label, icon: Icon }) => (
+          {APP_TABS.map(({ name, label, icon: Icon }) => (
             <Tabs.Trigger
               key={name}
               value={name}
@@ -77,8 +69,8 @@ export function PanelToolbar({ placement, morphing = false, openPanel, onSelect 
                 if (name !== selected) keepLensDown(event.pointerId);
               }}
               onClick={() => {
-                if (name === (openPanel ?? CONTACTS)) return;
-                onSelect(name === CONTACTS ? null : name);
+                if (name === selected) onReselect();
+                else onSelect(panelOf(name));
               }}
             >
               {name === selected && (

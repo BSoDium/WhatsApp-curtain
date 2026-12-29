@@ -22,15 +22,27 @@ export const CLEAR_OPTICS: GlassOptics = {
 };
 export const CLEAR_DARK = { tint: 0.7, tintColor: '#1c1c1e', borderColor: '#ffffff', borderAlpha: 0.2 };
 
+interface TintedGlass {
+  tint: number;
+  blur: number;
+  optics: GlassOptics;
+}
+
+// What floats over content that scrolls: the tab bar and the save pill.
+export const FLOATING_GLASS: TintedGlass = { tint: 0.72, blur: 6, optics: { ...CLEAR_OPTICS, saturation: 1.4, bendCurve: 12, bendDepth: 0.7, dark: CLEAR_DARK } };
+
+// A field on the page, which nothing scrolls under.
+export const FIELD_GLASS: TintedGlass = { tint: 0.6, blur: 0, optics: { ...CLEAR_OPTICS, refraction: 0, dark: CLEAR_DARK } };
+
 // Text lies on it, so the page behind is only a hint: bent or saturated, it shows as streaks and blobs of colour.
-export const PANEL_GLASS: { tint: number; blur: number; optics: GlassOptics } = {
-  tint: 0.88,
-  blur: 16,
-  optics: { ...CLEAR_OPTICS, refraction: 0, dark: { ...CLEAR_DARK, tint: 0.9 } },
+export const PANEL_GLASS: TintedGlass = {
+  tint: 0.78,
+  blur: 18,
+  optics: { ...CLEAR_OPTICS, refraction: 0, saturation: 1.3, dark: { ...CLEAR_DARK, tint: 0.8 } },
 };
 
 // The dialog's glass has no off switch, so there it is covered by its own tint.
-export const SOLID_PANEL_GLASS: typeof PANEL_GLASS = {
+export const SOLID_PANEL_GLASS: TintedGlass = {
   tint: 1,
   blur: 0,
   optics: { ...PANEL_GLASS.optics, dark: { ...CLEAR_DARK, tint: 1 } },

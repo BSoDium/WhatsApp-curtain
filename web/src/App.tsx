@@ -39,6 +39,7 @@ import { ActivityPanel } from '@/components/ActivityPanel';
 import { DiagnosticsPopover } from '@/components/DiagnosticsPopover';
 import { SignedInUserSkeleton } from '@/components/SignedInUser';
 import { PanelToolbar } from '@/components/PanelToolbar';
+import { PhoneTabBar } from '@/components/PhoneTabBar';
 import { PHONE_TITLE_BAR_PX, PhoneTitleBar } from '@/components/PhoneTitleBar';
 import { RecapPanel } from '@/components/RecapPanel';
 import { PolicyEditor } from '@/components/PolicyEditor';
@@ -342,6 +343,17 @@ function App() {
     if (!popUrlStateIfPrevious(toUrlState({ ...currentUrl, openPanel: null }))) setOpenPanel(null);
   }
 
+  function selectPage(panel: PanelName | null) {
+    if (panel) showPanel(panel);
+    else closePanel();
+  }
+
+  // As in Apple's apps: the tab of the page on screen leads back to the start of that page.
+  function reselectPage() {
+    if (openPanel === 'recap') showPanel('activity');
+    else listPaneRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
+  }
+
   // One identity each, so the memoized list sits out the renders a page switch causes.
   const selectContact = useStableCallback(requestSelectContact);
   const viewHistory = useStableCallback((contactId: string) => showPanel('activity', contactId));
@@ -487,7 +499,7 @@ function App() {
                     transition={paneTransition}
                     className={cn('col-start-2 row-start-1 mb-4 flex justify-end', ROW_MORPH, inTitleBar && 'mb-6 [app-region:no-drag]')}
                   >
-                    <PanelToolbar placement={inTitleBar ? 'title-bar' : 'header'} morphing={titleBarSwitching} openPanel={openPanel} onSelect={(panel) => (panel ? showPanel(panel) : closePanel())} />
+                    <PanelToolbar placement={inTitleBar ? 'title-bar' : 'header'} morphing={titleBarSwitching} openPanel={openPanel} onSelect={selectPage} onReselect={reselectPage} />
                   </motion.div>
                 )}
                 {/* Takes what the description leaves, up to the width of the tab bar above it. */}
@@ -561,7 +573,7 @@ function App() {
         <BottomEdgeFade className="fixed" />
         {!isDesktop && (
           <div inert={panelOpen} className="pointer-events-none fixed inset-x-0 bottom-(--floating-bottom) flex justify-center *:pointer-events-auto">
-            <PanelToolbar placement="floating" openPanel={openPanel} onSelect={(panel) => (panel ? showPanel(panel) : closePanel())} />
+            <PhoneTabBar openPanel={openPanel} onSelect={selectPage} onReselect={reselectPage} />
           </div>
         )}
 

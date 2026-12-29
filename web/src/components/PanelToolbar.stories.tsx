@@ -6,7 +6,7 @@ import { PanelToolbar } from './PanelToolbar';
 const meta = {
   title: 'Components/PanelToolbar',
   component: PanelToolbar,
-  args: { onSelect: fn(), openPanel: null, placement: 'header' },
+  args: { onSelect: fn(), onReselect: fn(), openPanel: null, placement: 'header' },
   render: function SelectableToolbar(args) {
     const [openPanel, setOpenPanel] = useState(args.openPanel);
     return (
