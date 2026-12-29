@@ -79,6 +79,9 @@ diff in this repo.
   own `Switch`: that one is empty until its canvas is drawn. Ours is plain CSS at
   rest and only mounts a glass canvas (`SwitchLens`) while it is pressed, dragged
   or moving. The phone ticks when its thumb arrives.
+  Open a popover with `GrowingPopover`, never the plain shadcn `PopoverContent`: its
+  button turns into the glass, as `GlassSelect` does. The phone's tab bar is the kit's
+  own `GlassTabBar`, through `PhoneTabBar`.
   Choose from a list with `GlassSelect`, never a plain select: its capsule turns
   to glass as it grows into the list. A control that repeats down a page never
   draws glass at rest, so that it is there in the page's first frame.
