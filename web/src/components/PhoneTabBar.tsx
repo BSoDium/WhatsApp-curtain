@@ -7,7 +7,7 @@ import { useSolidGlass } from '@/lib/solidGlass';
 
 const ITEMS = APP_TABS.map(({ name, label, icon: Icon }) => ({ value: name, label, icon: <Icon className="p-0.5" strokeWidth={2} /> }));
 
-/** The app's pages at the bottom of a phone: the kit's tab bar, whose selection can be dragged along it. The kit can't draw it without glass, so a device that asked for none gets the header's tabs. */
+/** The app's pages at the bottom of a phone: the kit's tab bar, whose selection can be dragged along it. The kit can't draw it without glass, so a device that asked for none gets `SolidTabs`. */
 export function PhoneTabBar({ openPanel, onSelect, onReselect }: AppTabsProps) {
   const solid = useSolidGlass();
   const selected = tabOf(openPanel);

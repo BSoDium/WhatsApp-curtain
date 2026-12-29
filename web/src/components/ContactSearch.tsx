@@ -1,9 +1,9 @@
 import { useRef } from 'react';
-import { useFindShortcut } from '@/lib/useFindShortcut';
 import { Search } from 'lucide-react';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { FIELD_GLASS } from '@/lib/glassLook';
 import { useSolidGlass } from '@/lib/solidGlass';
+import { useFindShortcut } from '@/lib/useFindShortcut';
 import { SearchField } from './SearchField';
 
 interface ContactSearchProps {
