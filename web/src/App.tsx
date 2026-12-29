@@ -38,7 +38,7 @@ import { OverviewStats } from '@/components/OverviewStats';
 import { ActivityPanel } from '@/components/ActivityPanel';
 import { DiagnosticsPopover } from '@/components/DiagnosticsPopover';
 import { SignedInUserSkeleton } from '@/components/SignedInUser';
-import { PanelToolbar } from '@/components/PanelToolbar';
+import { HeaderTabs } from '@/components/HeaderTabs';
 import { PhoneTabBar } from '@/components/PhoneTabBar';
 import { PHONE_TITLE_BAR_PX, PhoneTitleBar } from '@/components/PhoneTitleBar';
 import { RecapPanel } from '@/components/RecapPanel';
@@ -499,7 +499,7 @@ function App() {
                     transition={paneTransition}
                     className={cn('col-start-2 row-start-1 mb-4 flex justify-end', ROW_MORPH, inTitleBar && 'mb-6 [app-region:no-drag]')}
                   >
-                    <PanelToolbar placement={inTitleBar ? 'title-bar' : 'header'} morphing={titleBarSwitching} openPanel={openPanel} onSelect={selectPage} onReselect={reselectPage} />
+                    <HeaderTabs placement={inTitleBar ? 'title-bar' : 'header'} openPanel={openPanel} onSelect={selectPage} onReselect={reselectPage} />
                   </motion.div>
                 )}
                 {/* Takes what the description leaves, up to the width of the tab bar above it. */}

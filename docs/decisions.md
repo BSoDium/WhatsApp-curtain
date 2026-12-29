@@ -2142,10 +2142,15 @@ On phones the Settings/Policy/Activity actions moved from the header to a bar
 floating over the contact list, which is where the refraction has something to
 bend and where a thumb reaches. They are tabs, with a Contacts tab selected
 while no panel is open: the kit's lens needs a resting selection to travel from,
-and three equal buttons in one pill read as a single button. Arrow keys only
-move focus, because selecting a tab loads
-another page. The bar is the kit's own `GlassTabBar` since v4 added one: its selection can be
-dragged along it. It has no off switch, so without glass phones get the header's tabs.
+and three equal buttons in one pill read as a single button. The bar is the kit's own
+`GlassTabBar` since v4 added one: its selection can be dragged along it, and arrow keys
+change the page. It has no off switch, so without glass both widths get `SolidTabs`.
+
+Wide windows use the same bar in the shape of a Mac's (`HeaderTabs`): one row of equal
+tabs, with no accent colour. They used to slide the kit's `GlassLens`, which hides the
+flat pill in one frame, washes out to white as it lands and brings the pill back in one
+frame. The bar's pill fades into the glass and back instead. For the same reason its tabs
+have no hover background, and it takes no light under a press (`pressLight.ts`).
 Pressing the tab of the current page scrolls it to the top. The kit draws through WebGL2 and falls back to
 plain CSS without it, except its switch, which would be invisible; `GlassSwitch`
 is built on the shadcn switch, which stays in that case.

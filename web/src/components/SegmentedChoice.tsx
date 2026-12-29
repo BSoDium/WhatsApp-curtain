@@ -43,8 +43,8 @@ export function SegmentedChoice({ label, value, options, disabled, className, on
             value={option.value}
             className={cn(
               'group/choice relative inline-flex cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-ring',
-              'transition-[background-color,color] duration-200 [[data-glass-moving]_&]:transition-none',
-              option.value === value ? 'text-foreground' : 'text-foreground/70 hover:bg-foreground/3 hover:text-foreground dark:hover:bg-foreground/6',
+              'transition-colors duration-200 [[data-glass-moving]_&]:transition-none',
+              option.value === value ? 'text-foreground' : 'text-foreground/70 hover:text-foreground',
             )}
             onPointerDown={(event) => {
               if (option.value !== value) keepLensDown(event.pointerId);

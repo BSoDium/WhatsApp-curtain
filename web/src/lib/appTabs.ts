@@ -20,3 +20,8 @@ export function tabOf(openPanel: PanelName | null): AppTab {
 export function panelOf(tab: AppTab): PanelName | null {
   return tab === CONTACTS_TAB ? null : tab;
 }
+
+/** Whether a click on the kit's tab bar was on the tab already chosen: the bar only reports a change, and keeps the click of a press to itself. */
+export function isReselect(event: { target: EventTarget }): boolean {
+  return (event.target as Element).closest('[role="tab"][aria-selected="true"]') !== null;
+}
