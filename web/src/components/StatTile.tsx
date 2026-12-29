@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { GlassCounter } from '@/components/liquid-glass/glass-counter';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { TileLook } from '@/lib/statTiles';
 
@@ -10,6 +11,7 @@ interface StatTileProps {
   shared?: boolean;
 }
 
+const PLAIN_NUMBER = { useGrouping: false };
 const NEUTRAL_BADGE = 'bg-neutral-400 dark:bg-neutral-500';
 const BADGE_TONES: Record<NonNullable<TileLook['tone']>, string> = {
   highlight: 'bg-active',
@@ -29,7 +31,7 @@ export function StatTile({ def, value, shared = false }: StatTileProps) {
         <span className="truncate">{def.label}</span>
       </dt>
       <dd className={cn('absolute top-3 right-4 text-3xl leading-9 font-semibold tracking-tight tabular-nums', value === 0 && 'text-muted-foreground')}>
-        {value ?? <Skeleton className="mt-1 h-7 w-10 bg-foreground/10" />}
+        {value !== null ? <GlassCounter value={value} follow locales="en" format={PLAIN_NUMBER} /> : <Skeleton className="mt-1 h-7 w-10 bg-foreground/10" />}
       </dd>
     </div>
   );

@@ -2057,7 +2057,7 @@ bundled version, and the next reconnect tries again.
 The control app's floating and tactile controls use
 [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copied
 verbatim into `web/src/components/liquid-glass/` from upstream commit
-`eb79ea7`. Rows, cards, tables, inputs and sheets stay shadcn: the kit's own
+`64e8148` (v4.0.7). Rows, cards, tables, inputs and sheets stay shadcn: the kit's own
 guidance is glass on controls and plain panels.
 
 The kit's default lighting is off everywhere (`web/src/lib/glassLook.ts`, passed
@@ -2082,6 +2082,23 @@ A plain quarter-second opening was tried next and no longer felt like glass. It 
 wobbles and drifts like the profile menu, a little quicker, with the list readable in
 about 0.2 s. The list lies over its capsule, so a mouse button let go where it was pressed
 chooses nothing.
+
+Every other popover (blocking, merging, feedback, the contact filter) opens the same
+way, through `GrowingPopover`. Both share `GrowingGlass`. They used to fade in as plain
+cards, so two buttons side by side opened differently. The kit's popover and menu draw
+their button in glass at rest, and these buttons repeat in every row. Where the
+button must stay in use, as when adding several models, the popover opens beside it.
+
+The end of a block is picked on the kit's date wheels (`GlassDateReel`). The browser's own
+date fields looked different on every device and opened a second popover from the first.
+A day before today is read as the next time it comes round, or going from December to
+January would also need the year wheel.
+
+The kit's v4 look (`hybrid`, milky with a bright rim) is not used: behind a light bar it
+smeared the green of the switches into large blobs. Left out as well: its search
+palette (there is only one kind of thing to find), slide to confirm (a block is easily undone),
+the sweep, and its toasts, which stack while the save pill holds one message. The pill has
+only taken their entrance.
 
 A closed select draws no glass. It used to, and pages that opened had gaps where the
 selects belonged: the closed list played its closing animation as it was added to the page, which
@@ -2125,9 +2142,16 @@ On phones the Settings/Policy/Activity actions moved from the header to a bar
 floating over the contact list, which is where the refraction has something to
 bend and where a thumb reaches. They are tabs, with a Contacts tab selected
 while no panel is open: the kit's lens needs a resting selection to travel from,
-and three equal buttons in one pill read as a single button. Arrow keys only
-move focus, because selecting a tab loads
-another page. The kit draws through WebGL2 and falls back to
+and three equal buttons in one pill read as a single button. The bar is the kit's own
+`GlassTabBar` since v4 added one: its selection can be dragged along it, and arrow keys
+change the page. It has no off switch, so without glass both widths get `SolidTabs`.
+
+Wide windows use the same bar in the shape of a Mac's (`HeaderTabs`): one row of equal
+tabs, with no accent colour. They used to slide the kit's `GlassLens`, which hides the
+flat pill in one frame, washes out to white as it lands and brings the pill back in one
+frame. The bar's pill fades into the glass and back instead. For the same reason its tabs
+have no hover background, and it takes no light under a press (`pressLight.ts`).
+Pressing the tab of the current page scrolls it to the top. The kit draws through WebGL2 and falls back to
 plain CSS without it, except its switch, which would be invisible; `GlassSwitch`
 is built on the shadcn switch, which stays in that case.
 

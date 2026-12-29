@@ -1,4 +1,4 @@
-import { getGlassEngine, type GlassLens, type GlassView } from '@/components/liquid-glass/engine';
+import { getGlassEngine, settled, type GlassLens, type GlassView } from '@/components/liquid-glass/engine';
 import { PANEL_GLASS } from '@/lib/glassLook';
 
 // Half of a frame at 30 a second, which is where a phone in low power mode holds every page. The rest is for the page itself.
@@ -70,8 +70,8 @@ function timeFrames(): Promise<number[]> {
         return MENU;
       },
       drawn: () => {
-        // Drawing only queues the work. Reading a pixel waits for it.
-        pixel.drawImage(canvas, MENU.cx, MENU.cy, 1, 1, 0, 0, 1, 1);
+        // Drawing only queues the work, and the engine puts it on the canvas later still. Reading a pixel waits for it.
+        pixel.drawImage(settled(canvas), MENU.cx, MENU.cy, 1, 1, 0, 0, 1, 1);
         pixel.getImageData(0, 0, 1, 1);
         times.push(performance.now() - startedAt);
         if (times.length === FRAMES_PER_ROUND) finish();

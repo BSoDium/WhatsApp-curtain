@@ -6,7 +6,9 @@ import { GlassPill } from './GlassPill';
 import { PillButton } from './PillButton';
 import { UpdateNotice } from './UpdateNotice';
 
-const ENTER = { duration: 0.2, ease: 'easeOut' } as const;
+// The kit's toasts come in as a drop does: small, then a little past their size.
+const ENTER = { type: 'spring', visualDuration: 0.34, bounce: 0.34 } as const;
+const START_SCALE = 0.86;
 const EXIT = { duration: 0.15 };
 const INSTANT = { duration: 0 };
 const RISE_PX = 8;
@@ -112,8 +114,8 @@ export function SaveToast({ state, shown = true, onDismiss, onHold, onRelease, o
       {shown && kind && (
         <motion.div
           key={pillKey}
-          initial={{ opacity: 0, y: reduceMotion ? 0 : RISE_PX }}
-          animate={{ opacity: 1, y: 0, transition: reduceMotion ? INSTANT : ENTER }}
+          initial={{ opacity: 0, y: reduceMotion ? 0 : RISE_PX, scale: reduceMotion ? 1 : START_SCALE }}
+          animate={{ opacity: 1, y: 0, scale: 1, transition: reduceMotion ? INSTANT : ENTER }}
           exit={{ opacity: 0, transition: reduceMotion ? INSTANT : EXIT }}
           {...(kind === 'confirmation' && named?.undo && { onPointerEnter: onHold, onPointerLeave: onRelease, onFocus: onHold, onBlur: onRelease })}
           className="pointer-events-auto flex max-w-[min(28rem,100%)]"

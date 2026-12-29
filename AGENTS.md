@@ -69,7 +69,7 @@ diff in this repo.
   `web/`) rather than writing it by hand, and decline any overwrite prompt for
   a component that already exists. Don't restyle the generated files; compose
   them in feature components under `web/src/components/`.
-- Floating and tactile controls (the panel toolbar, on/off switches, the status
+- Floating and tactile controls (the app's tabs, on/off switches, the status
   popover, the unsaved-changes dialog, main actions such as Save) are
   [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass). Its files in
   `web/src/components/liquid-glass/` are verbatim copies: never edit, reformat
@@ -79,6 +79,11 @@ diff in this repo.
   own `Switch`: that one is empty until its canvas is drawn. Ours is plain CSS at
   rest and only mounts a glass canvas (`SwitchLens`) while it is pressed, dragged
   or moving. The phone ticks when its thumb arrives.
+  Open a popover with `GrowingPopover`, never the plain shadcn `PopoverContent`: its
+  button turns into the glass, as `GlassSelect` does. The phone's tab bar is the kit's
+  own `GlassTabBar`, through `PhoneTabBar`, and so are the tabs at the top of a wide
+  window, through `HeaderTabs`: a Mac's single row, whose pill fades into the glass and
+  back. Give neither a hover background, which would appear and go behind the glass.
   Choose from a list with `GlassSelect`, never a plain select: its capsule turns
   to glass as it grows into the list. A control that repeats down a page never
   draws glass at rest, so that it is there in the page's first frame.

@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { drawTrack, scaleOptics } from '@/components/liquid-glass/controls/glass/draw';
 import { PRESS, pressedLens, sliderOptics, stepSpring, type Spring } from '@/components/liquid-glass/controls/glass/physics';
 import { useGlassCanvas } from '@/components/liquid-glass/controls/glass/useGlassCanvas';
@@ -49,7 +49,7 @@ export function SwitchLens({ input, startOn, onDrawn, onSettled }: SwitchLensPro
   const drawn = useRef(false);
   const [arrive] = useState(() => watchArrivals(startOn));
 
-  const { canvasRef } = useGlassCanvas({
+  const { canvasRef, failed } = useGlassCanvas({
     width: WIDTH_PX,
     height: HEIGHT_PX,
     unit: PX_PER_UNIT,
@@ -101,6 +101,10 @@ export function SwitchLens({ input, startOn, onDrawn, onSettled }: SwitchLensPro
       };
     },
   });
+
+  useEffect(() => {
+    if (failed) onSettled();
+  }, [failed, onSettled]);
 
   return (
     <canvas

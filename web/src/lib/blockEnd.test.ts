@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { blockedLabel, daysFrom, defaultCustomEnd, describeDistance, describeEnd, fromDateTimeInput, toDateTimeInput } from './blockEnd';
+import { blockedLabel, comingDate, daysFrom, defaultCustomEnd, describeDistance, describeEnd, fromDateTimeInput, toDateTimeInput } from './blockEnd';
 
 const NOW = new Date(2026, 11, 30, 21, 5).getTime();
 
@@ -36,4 +36,14 @@ test('suggests the next morning', () => {
 
 test('says so when a block has no end', () => {
   expect(blockedLabel(null)).toBe('Blocked with no end date');
+});
+
+test('a day that has passed is read as the next time it comes round', () => {
+  expect(comingDate(new Date(2026, 0, 30, 9).getTime(), NOW)).toBe(new Date(2027, 0, 30, 9).getTime());
+  expect(comingDate(new Date(2026, 11, 29, 9).getTime(), NOW)).toBe(new Date(2027, 11, 29, 9).getTime());
+});
+
+test('an hour that has passed today stays, to be pointed out', () => {
+  const thisMorning = new Date(2026, 11, 30, 9).getTime();
+  expect(comingDate(thisMorning, NOW)).toBe(thisMorning);
 });

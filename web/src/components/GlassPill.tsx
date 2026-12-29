@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
-import { CLEAR_DARK, CLEAR_OPTICS, PANEL_GLASS } from '@/lib/glassLook';
+import { CLEAR_DARK, CLEAR_OPTICS, FLOATING_GLASS, PANEL_GLASS } from '@/lib/glassLook';
 import { useSolidGlass } from '@/lib/solidGlass';
 import { cn } from '@/lib/utils';
 
@@ -9,7 +9,7 @@ const GLASS = {
   resting: { tint: 0.6, blur: 0, optics: { ...CLEAR_OPTICS, refraction: 0, dark: CLEAR_DARK } },
   // On a card, the grey behind it would make it duller than the fields beside it.
   control: { tint: 0.95, blur: 0, optics: { ...CLEAR_OPTICS, refraction: 0, dark: { ...CLEAR_DARK, tint: 0.95 } } },
-  floating: { tint: 0.72, blur: 6, optics: { ...CLEAR_OPTICS, saturation: 1.4, bendCurve: 12, bendDepth: 0.7, dark: CLEAR_DARK } },
+  floating: FLOATING_GLASS,
   panel: PANEL_GLASS,
 };
 
