@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { GlassDateReel } from '@/components/liquid-glass/glass-date-reel';
 import { Button } from '@/components/ui/button';
-import { defaultCustomEnd, describeDistance, fromDateTimeInput, toDateTimeInput } from '@/lib/blockEnd';
+import { comingDate, defaultCustomEnd, describeDistance, fromDateTimeInput, toDateTimeInput } from '@/lib/blockEnd';
 import { FieldNote } from './FieldNote';
 
 interface BlockUntilFormProps {
@@ -44,7 +44,8 @@ export function BlockUntilForm({ currentEnd = null, submitLabel, onSubmit }: Blo
         {...yearRange(openedAt, currentEnd)}
         value={value}
         onValueChange={(next) => {
-          setValue(next);
+          const picked = next === null ? null : fromDateTimeInput(next);
+          setValue(picked === null ? next : toDateTimeInput(comingDate(picked, Date.now())));
           setRefused(false);
         }}
         className="mx-auto"

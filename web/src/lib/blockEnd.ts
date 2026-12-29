@@ -63,6 +63,15 @@ export function fromDateTimeInput(value: string): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
+/** Turning only the month wheel from December to January means the coming one. A day before today is read as the next time that date comes round. */
+export function comingDate(end: number, now: number): number {
+  if (startOfDay(end) >= startOfDay(now)) return end;
+  const date = new Date(end);
+  date.setFullYear(new Date(now).getFullYear());
+  if (startOfDay(date.getTime()) < startOfDay(now)) date.setFullYear(date.getFullYear() + 1);
+  return date.getTime();
+}
+
 export function defaultCustomEnd(now: number): number {
   return new Date(daysFrom(now, DEFAULT_CUSTOM_END.days)).setHours(DEFAULT_CUSTOM_END.hour, 0, 0, 0);
 }
