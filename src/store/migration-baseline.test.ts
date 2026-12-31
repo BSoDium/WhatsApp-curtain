@@ -86,14 +86,14 @@ const FULLY_MIGRATED_SHAPE = {
   },
   blocks: {
     ...EXPECTED_SHAPE.blocks,
-    columns: ['blocked_at integer', 'cause_audit_log_id integer', 'contact_id text', 'id integer', 'unblock_at integer', 'unblocked_at integer'],
+    columns: ['blocked_at integer', 'cause_audit_log_id integer', 'contact_id text', 'id integer', 'started_by_audit_log_id integer', 'unblock_at integer', 'unblocked_at integer'],
   },
   strikes: {
     columns: ['contact_id text', 'count integer', 'reset_at integer', 'updated_at integer'],
     indexes: [],
   },
   audit_log: {
-    columns: ['action text', 'category text', 'chat_id text', 'classification_ok integer', 'contact_id text', 'created_at integer', 'direction text', 'error text', 'flagged integer', 'id integer', 'judged_by text', 'message text', 'reason text', 'wa_message_id text'],
+    columns: ['action text', 'category text', 'chat_id text', 'classification_ok integer', 'contact_id text', 'created_at integer', 'direction text', 'error text', 'flagged integer', 'id integer', 'judged_by text', 'message text', 'reason text', 'strike text', 'wa_message_id text'],
     indexes: ['audit_log_contact_cursor_idx(contact_id,id)', 'audit_log_contact_idx(contact_id,created_at)', 'audit_log_wa_message_idx(wa_message_id)'],
   },
   monitored_contacts: {

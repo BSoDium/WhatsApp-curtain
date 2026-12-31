@@ -4,13 +4,13 @@ import type { ConversationMessage } from '../classifier/classifier.ts';
 import { generateWarningMessage } from '../classifier/warning-message.ts';
 import type { WarningReason } from '../classifier/warning-message.ts';
 import { getStrikeCount, recordStrike } from '../store/strikes.ts';
-import { logMessage, getMessages, getLastActionAt, setLoggedAction } from '../store/audit-log.ts';
+import { logMessage, getMessages, getLastActionAt, saveStrike, setLoggedAction } from '../store/audit-log.ts';
 import { saveClassifierTrace } from '../store/classifier-traces.ts';
 import { atomically } from '../store/atomically.ts';
 import { getCorrectionsByAuditLogId, undoStrikeRecordedLate } from '../store/corrections.ts';
 import { loadFeedbackExamples } from '../classifier/feedback-examples.ts';
 import { resolveUserNames } from '../classifier/user-names.ts';
-import { getMonitored, isInShadowMode } from '../store/monitored-contacts.ts';
+import { getMonitored, isEscalationEnabled, isInShadowMode } from '../store/monitored-contacts.ts';
 import { getRawSetting, getNumberSetting, getBoolSetting } from '../store/settings.ts';
 import { toConversationHistory } from './history.ts';
 import { maybeBlockContact, blockOutlook, refreshStaleBlock } from './escalation.ts';
@@ -256,7 +256,9 @@ async function runBurst(
           action: WARNING_SENT_ACTION,
           waMessageId: warning.waMessageId,
         });
-        return recordStrike(contactId);
+        const count = recordStrike(contactId);
+        saveStrike(openerRowId, { count, limit: isEscalationEnabled(contactId) ? strikeThreshold : null });
+        return count;
       });
       // Sending can hang for a minute on a dropped connection, and feedback given meanwhile found no strike and no warning to undo.
       if (undoStrikeRecordedLate(openerRowId)) {

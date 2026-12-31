@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNull, lt, lte } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import { getOrm } from './db.ts';
 import { blocks } from './schema.ts';
 import type { BlockRecord } from '../types.ts';
@@ -12,7 +12,7 @@ import type { BlockRecord } from '../types.ts';
 export function createBlock(contactId: string, unblockAt: number | null, causeAuditLogId: number | null = null): number {
   const { lastInsertRowid } = getOrm()
     .insert(blocks)
-    .values({ contact_id: contactId, blocked_at: Date.now(), unblock_at: unblockAt, cause_audit_log_id: causeAuditLogId })
+    .values({ contact_id: contactId, blocked_at: Date.now(), unblock_at: unblockAt, cause_audit_log_id: causeAuditLogId, started_by_audit_log_id: causeAuditLogId })
     .run();
   return Number(lastInsertRowid);
 }
@@ -51,6 +51,15 @@ export function getActiveBlocks(): BlockRecord[] {
 export function countActiveBlocks(): number {
   const row = getOrm().select({ n: count() }).from(blocks).where(isNull(blocks.unblocked_at)).get();
   return row?.n ?? 0;
+}
+
+/** Which of these messages earned the strike that began a block, whatever became of that block. */
+export function findBlockStarters(auditLogIds: number[]): Set<number> {
+  if (auditLogIds.length === 0) return new Set();
+  // Blocks from before started_by_audit_log_id only have the cause.
+  const starter = sql<number>`coalesce(${blocks.started_by_audit_log_id}, ${blocks.cause_audit_log_id})`;
+  const rows = getOrm().select({ id: starter }).from(blocks).where(inArray(starter, auditLogIds)).all();
+  return new Set(rows.map(({ id }) => id));
 }
 
 /** How many blocks began in this time, ended since or not. */

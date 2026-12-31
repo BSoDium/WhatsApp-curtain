@@ -24,6 +24,7 @@ import type { createContactDirectory } from '../whatsapp/contact-directory.ts';
 import type { createProfilePhotos } from '../whatsapp/profile-photos.ts';
 import type { listMonitored, getMonitored } from '../store/monitored-contacts.ts';
 import type { AuditLogPageFilter, AuditLogStats } from '../store/audit-log.ts';
+import type { StrikeView } from '../store/strike-view.ts';
 import { MAX_ABOUT_LENGTH, MAX_CONTEXT_LENGTH, MAX_POLICY_LENGTH } from '../store/rule-limits.ts';
 import type { CorrectionResult, RemovalResult } from '../store/corrections.ts';
 import type { FeedbackView } from '../override/feedback-view.ts';
@@ -64,6 +65,7 @@ interface ControlServerDependencies {
   auditLog: {
     getPage: (filter: AuditLogPageFilter) => AuditLogRecord[];
     getStats: () => AuditLogStats;
+    viewStrikes: (entries: AuditLogRecord[]) => Map<number, StrikeView>;
   };
   feedback: {
     view: (entries: AuditLogRecord[]) => Map<number, FeedbackView>;
@@ -291,7 +293,7 @@ function isFeedbackKind(value: unknown): value is CorrectionKind {
 }
 
 // snake_case DB row -> camelCase API shape, matching every other endpoint's convention.
-function auditLogEntry(row: AuditLogRecord, contactName: string, feedback: FeedbackView | null, hasTrace: boolean, hasSeveralNumbers: boolean) {
+function auditLogEntry(row: AuditLogRecord, contactName: string, feedback: FeedbackView | null, strike: StrikeView | null, hasTrace: boolean, hasSeveralNumbers: boolean) {
   return {
     id: row.id,
     contactId: row.contact_id,
@@ -308,6 +310,7 @@ function auditLogEntry(row: AuditLogRecord, contactName: string, feedback: Feedb
     createdAt: row.created_at,
     judgedBy: row.judged_by,
     feedback,
+    strike,
     hasTrace,
   };
 }
@@ -464,9 +467,10 @@ async function handleApi(
       return name;
     };
     const pageFeedback = feedback.view(pageRows);
+    const strikes = auditLog.viewStrikes(pageRows);
     const merged = merging.listMerged();
     const traced = traces.withTrace(pageRows.map((row) => row.id));
-    const entries = pageRows.map((row) => auditLogEntry(row, contactName(row.contact_id), pageFeedback.get(row.id) ?? null, traced.has(row.id), merged.has(row.contact_id)));
+    const entries = pageRows.map((row) => auditLogEntry(row, contactName(row.contact_id), pageFeedback.get(row.id) ?? null, strikes.get(row.id) ?? null, traced.has(row.id), merged.has(row.contact_id)));
     const nextBefore = hasMore ? pageRows[pageRows.length - 1].id : null;
     sendJson(res, 200, { entries, nextBefore });
     return true;
@@ -933,7 +937,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, deps: Co
  *     setCallNuisanceThreshold: (contactId: string, threshold: number | null) => boolean,
  *     setBlockBackoffMax: (contactId: string, maxMs: number | null) => boolean,
  *   },
- *   auditLog: { getPage: (filter: object) => object[], getStats: () => object },
+ *   auditLog: { getPage: (filter: object) => object[], getStats: () => object, viewStrikes: (entries: object[]) => Map<number, object> },
  *   feedback: {
  *     view: (entries: object[]) => Map<number, object>,
  *     give: (auditLogId: number, kind: string, note?: string) => Promise<{ ok: true, entry: object } | { ok: false, reason: string, error: string }>,

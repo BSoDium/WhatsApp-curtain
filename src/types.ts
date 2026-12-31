@@ -45,6 +45,13 @@ export interface IncomingMessage {
   missed?: true;
 }
 
+// Where a contact stood once a strike was recorded.
+export interface StrikeTally {
+  count: number;
+  // null = strikes led to no block, as automatic blocking was off for them.
+  limit: number | null;
+}
+
 export interface BlockRecord {
   id: number;
   contact_id: string;
@@ -52,6 +59,7 @@ export interface BlockRecord {
   unblock_at: number | null;
   unblocked_at: number | null;
   cause_audit_log_id: number | null;
+  started_by_audit_log_id: number | null;
 }
 
 export interface AuditLogRecord {
@@ -69,6 +77,7 @@ export interface AuditLogRecord {
   created_at: number;
   wa_message_id: string | null;
   judged_by: ModelSource | null;
+  strike: StrikeTally | null;
 }
 
 export interface ContactRecord {
