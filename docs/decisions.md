@@ -2921,6 +2921,9 @@ and nothing said which one had led to a block.
   "3 messages from Alice". The messages in between share plain cards. They gather where the
   newest one is, so a message that passed in the middle of a burst comes after them. In
   strict time order, one strike would be split into pieces.
+- **Every strike has the same mark, a gavel.** Its corner says what is particular: the number,
+  a block, or that it was taken back. Older strikes have nothing there. A number alone did
+  not say "strike", and a flag or a warning triangle already means something else in the app.
 - **The message that earned it says so** ("Deleted + strike"). The others went with it: they
   were in the same burst, or came within the cooldown after its warning.
 - **The number is saved with the message** (`audit_log.strike`). Decay, resets and changed
