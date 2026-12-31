@@ -6,7 +6,7 @@ const STRIKE = { id: 1, tally: { count: 2, limit: 3 }, messages: 3, blocked: fal
 const meta = {
   title: 'Components/StrikeSummary',
   component: StrikeSummary,
-  args: { strike: STRIKE },
+  args: { strike: STRIKE, contactName: 'Alice Moreau' },
 } satisfies Meta<typeof StrikeSummary>;
 
 export default meta;

@@ -2917,10 +2917,10 @@ meant, and which of two groups mattered.
 Activity listed every removal on its own row, so two removals could be one strike or two,
 and nothing said which one had led to a block.
 
-- **The rows of a strike stand together** under a line such as "Strike 2 of 3 for 3 messages",
-  tied by a rule down their side. They gather where the newest one is, so a message that
-  passed in the middle of a burst comes after them. In strict time order, one strike would
-  be split into pieces.
+- **The rows of a strike stand together** on a card of their own, headed "Strike 2 of 3" and
+  "3 messages from Alice". The messages in between share plain cards. They gather where the
+  newest one is, so a message that passed in the middle of a burst comes after them. In
+  strict time order, one strike would be split into pieces.
 - **The message that earned it says so** ("Deleted + strike"). The others went with it: they
   were in the same burst, or came within the cooldown after its warning.
 - **The number is saved with the message** (`audit_log.strike`). Decay, resets and changed

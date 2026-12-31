@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Table, TableBody } from '@/components/ui/table';
+import { ACTIVITY_TABLE } from '@/lib/activityLayout';
 import { ActivityRowSkeletons } from './ActivityRowSkeletons';
 
 const meta = {
@@ -7,8 +8,8 @@ const meta = {
   component: ActivityRowSkeletons,
   decorators: [
     (Story) => (
-      <div className="@container overflow-hidden rounded-2xl bg-group">
-        <Table className="table-fixed">
+      <div className="@container">
+        <Table className={ACTIVITY_TABLE}>
           <TableBody>
             <Story />
           </TableBody>

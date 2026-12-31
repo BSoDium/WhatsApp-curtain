@@ -1,14 +1,15 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ACTIVITY_ROW, MESSAGE_CELL, NARROW_ONLY, WIDE_CELL } from '@/lib/activityLayout';
+import { cardEdges, type CardEdges } from '@/lib/cardEdges';
 import { cn } from '@/lib/utils';
 
 const ROW_COUNT = 6;
 const FILL = 'bg-foreground/10';
 
-function ActivityRowSkeleton() {
+function ActivityRowSkeleton({ edges }: { edges: CardEdges }) {
   return (
-    <TableRow className={ACTIVITY_ROW} aria-hidden="true">
+    <TableRow className={ACTIVITY_ROW} aria-hidden="true" {...edges}>
       <TableCell className={WIDE_CELL}>
         <Skeleton className={cn('my-1 h-3 w-24', FILL)} />
       </TableCell>
@@ -32,5 +33,5 @@ function ActivityRowSkeleton() {
 }
 
 export function ActivityRowSkeletons() {
-  return Array.from({ length: ROW_COUNT }, (_, i) => <ActivityRowSkeleton key={i} />);
+  return Array.from({ length: ROW_COUNT }, (_, i) => <ActivityRowSkeleton key={i} edges={cardEdges(i, ROW_COUNT)} />);
 }

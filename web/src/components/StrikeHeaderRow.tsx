@@ -1,26 +1,25 @@
 import { cn } from '@/lib/utils';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { StrikeRail } from './StrikeRail';
 import { StrikeSummary } from './StrikeSummary';
-import { ACTIVITY_COLUMNS, ACTIVITY_ROW, NARROW_DIVIDER, NARROW_ONLY } from '@/lib/activityLayout';
+import { ACTIVITY_COLUMNS, FULL_CELL, CARD_ROW, NARROW_ONLY } from '@/lib/activityLayout';
 import type { MessageStrike } from '@/lib/types';
 
-const CELL = 'relative px-4 pt-3 pb-0 whitespace-normal';
+interface StrikeHeaderRowProps {
+  strike: MessageStrike;
+  contactName: string;
+}
 
-/** Heads the rows that share a strike. */
-export function StrikeHeaderRow({ strike }: { strike: MessageStrike }) {
-  const content = (
-    <>
-      <StrikeRail end="top" />
-      <StrikeSummary strike={strike} />
-    </>
-  );
+const CELL = cn(FULL_CELL, 'px-4 py-3');
+
+/** Heads the card of the rows that share a strike. */
+export function StrikeHeaderRow({ strike, contactName }: StrikeHeaderRowProps) {
+  const summary = <StrikeSummary strike={strike} contactName={contactName} />;
   return (
-    <TableRow className={cn(ACTIVITY_ROW, 'hover:bg-transparent @[64rem]:border-0')}>
+    <TableRow className={CARD_ROW} data-first>
       {/* A cell across five columns would give a narrow table, which has one, four empty ones. */}
-      <TableCell className={cn(CELL, NARROW_DIVIDER, NARROW_ONLY)}>{content}</TableCell>
+      <TableCell className={cn(CELL, NARROW_ONLY)}>{summary}</TableCell>
       <TableCell colSpan={ACTIVITY_COLUMNS} className={cn(CELL, 'hidden @[64rem]:table-cell')}>
-        {content}
+        {summary}
       </TableCell>
     </TableRow>
   );

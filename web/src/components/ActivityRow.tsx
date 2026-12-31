@@ -5,30 +5,30 @@ import { ActionBadge } from './ActionBadge';
 import { ClassifierTraceSheet } from './ClassifierTraceSheet';
 import { ExpandButton } from './ExpandButton';
 import { ModelSourceLabel } from './ModelSourceLabel';
-import { StrikeRail } from './StrikeRail';
 import { FeedbackButtons, type FeedbackActions } from './FeedbackButtons';
 import { formatCategory, formatShortTimestamp, formatTimestamp } from '@/lib/activity';
 import { numberLabel } from '@/lib/contact';
 import { friendlyError } from '@/lib/errorMessage';
 import { ACTIVITY_ROW, MESSAGE_CELL, NARROW_ONLY, WIDE_CELL, WIDE_FLEX } from '@/lib/activityLayout';
+import type { CardEdges } from '@/lib/cardEdges';
 import { useExpandableText } from '@/lib/useExpandableText';
 import { useIsTruncated } from '@/lib/useIsTruncated';
 import type { AuditLogEntry } from '@/lib/types';
 
 interface ActivityRowProps extends FeedbackActions {
   entry: AuditLogEntry;
-  // Its place among the rows that share a strike, which a line down their side ties together.
-  inStrike?: { first: boolean; last: boolean } | null;
+  edges: CardEdges;
+  // On the card of a strike, whose header already names the contact.
+  inStrike: boolean;
 }
 
-export function ActivityRow({ entry, inStrike, ...feedbackActions }: ActivityRowProps) {
+export function ActivityRow({ entry, edges, inStrike, ...feedbackActions }: ActivityRowProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const { expanded, clipped, toggle } = useExpandableText(contentRef);
   const truncated = useIsTruncated(contentRef, clipped);
   const expandable = truncated || !clipped;
   const badge = <ActionBadge action={entry.action} flagged={entry.flagged} undo={entry.feedback?.undo} />;
   const number = entry.chatId && <div className="truncate text-xs leading-5 text-muted-foreground">{numberLabel(entry.chatId)}</div>;
-  const rail = inStrike && <StrikeRail end={inStrike.last ? 'bottom' : undefined} />;
   const time = (
     <time dateTime={new Date(entry.createdAt).toISOString()} title={formatTimestamp(entry.createdAt)}>
       {formatShortTimestamp(entry.createdAt)}
@@ -36,11 +36,8 @@ export function ActivityRow({ entry, inStrike, ...feedbackActions }: ActivityRow
   );
 
   return (
-    <TableRow className={ACTIVITY_ROW} data-place>
-      <TableCell className={cn(WIDE_CELL, 'relative pr-0 text-xs leading-5 text-muted-foreground')}>
-        {rail}
-        {time}
-      </TableCell>
+    <TableRow className={ACTIVITY_ROW} data-place {...edges}>
+      <TableCell className={cn(WIDE_CELL, 'pr-0 text-xs leading-5 text-muted-foreground')}>{time}</TableCell>
       <TableCell className={WIDE_CELL} title={entry.contactName}>
         <div className="truncate">{entry.contactName}</div>
         {number}
@@ -51,14 +48,14 @@ export function ActivityRow({ entry, inStrike, ...feedbackActions }: ActivityRow
       <TableCell className={WIDE_CELL}>
         {entry.judgedBy && <ModelSourceLabel source={entry.judgedBy} className="h-5" />}
       </TableCell>
-      <TableCell className={cn(MESSAGE_CELL, inStrike?.first && 'before:hidden')}>
-        {rail && <span className={NARROW_ONLY}>{rail}</span>}
+      <TableCell className={MESSAGE_CELL}>
         <div className={cn('flex h-5 items-center gap-2', NARROW_ONLY)}>
-          <span className="truncate font-medium">{entry.contactName}</span>
-          <span className="shrink-0 grow text-xs text-muted-foreground">{time}</span>
+          <span className={inStrike ? 'sr-only' : 'truncate font-medium'}>{entry.contactName}</span>
+          <span className={cn('shrink-0 text-xs text-muted-foreground', !(inStrike && number) && 'grow')}>{time}</span>
+          {inStrike && number && <div className="min-w-0 flex-1">{number}</div>}
           {expandable && <ExpandButton expanded={expanded} onToggle={toggle} className="-mr-1.5" />}
         </div>
-        {number && <div className={cn(NARROW_ONLY, 'mb-0.5')}>{number}</div>}
+        {number && !inStrike && <div className={cn(NARROW_ONLY, 'mb-0.5')}>{number}</div>}
         <div className="flex items-start gap-2">
           <div ref={contentRef} className="min-w-0 flex-1">
             <p data-truncatable className={cn('break-words', clipped ? 'line-clamp-2' : 'overflow-hidden whitespace-pre-line')}>

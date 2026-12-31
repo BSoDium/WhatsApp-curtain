@@ -59,12 +59,17 @@ describe('strikeExpiry', () => {
 
 describe('strikeTitle', () => {
   it('numbers a strike against the limit, unless there is none or it is past it', () => {
-    const title = (count: number, limit: number | null) => strikeTitle({ tally: { count, limit }, undone: false });
+    const title = (count: number, limit: number | null) => strikeTitle({ tally: { count, limit }, blocked: false, undone: false });
     expect([title(2, 3), title(4, 3), title(2, null)]).toEqual(['Strike 2 of 3', 'Strike 4', 'Strike 2']);
   });
 
+  it('says when it led to a block, unless it was taken back', () => {
+    const title = (undone: boolean) => strikeTitle({ tally: { count: 3, limit: 3 }, blocked: true, undone });
+    expect([title(false), title(true)]).toEqual(['Strike 3 of 3, led to a block', 'Strike taken back']);
+  });
+
   it('claims no number for an older strike, nor for one taken back', () => {
-    expect(strikeTitle({ tally: null, undone: false })).toBe('1 strike');
-    expect(strikeTitle({ tally: { count: 2, limit: 3 }, undone: true })).toBe('Strike taken back');
+    expect(strikeTitle({ tally: null, blocked: false, undone: false })).toBe('1 strike');
+    expect(strikeTitle({ tally: { count: 2, limit: 3 }, blocked: false, undone: true })).toBe('Strike taken back');
   });
 });
