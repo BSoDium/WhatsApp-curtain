@@ -133,6 +133,9 @@ describe('strike engine', () => {
     expect(backend.contact(person.id)?.strikeCount).toBe(1);
     const actions = backend.auditPage(new URLSearchParams()).entries.map((entry) => entry.action);
     expect(actions).toContain('delete');
+    const strikes = backend.auditPage(new URLSearchParams()).entries.map((entry) => entry.strike);
+    expect(strikes).toHaveLength(3);
+    for (const strike of strikes) expect(strike).toMatchObject({ messages: 2, tally: { count: 1 }, blocked: false });
   });
 
   it('leaves a contact with their own shadow mode alone', () => {

@@ -149,6 +149,7 @@ function makeAuditLog(rows = []) {
       return filtered.slice(0, filter.limit ?? 50);
     },
     getStats: () => ({ totalLogged: rows.length, totalFlaggedDeleted: 0, totalWarningsSent: 0, totalClassifierErrors: 0, byCategory: [] }),
+    viewStrikes: (entries) => new Map(entries.filter((r) => r.strikeView).map((r) => [r.id, r.strikeView])),
   };
 }
 
@@ -602,8 +603,9 @@ test('GET /api/stats combines audit-log stats with the roster count and active b
 
 test('GET /api/audit-log returns entries with the contact name resolved and a nextBefore cursor', async () => {
   const contactDirectory = makeContactDirectory([{ id: 'alice@s.whatsapp.net', name: 'Alice' }]);
+  const strikeView = { id: 2, tally: { count: 3, limit: 3 }, messages: 1, blocked: true, undone: false };
   const auditLog = makeAuditLog([
-    { id: 2, contact_id: 'alice@s.whatsapp.net', direction: 'them', message: 'bad message', classification_ok: 1, flagged: 1, category: 'harassment', reason: 'threat', error: null, action: 'delete+warn', created_at: 200 },
+    { id: 2, contact_id: 'alice@s.whatsapp.net', direction: 'them', message: 'bad message', classification_ok: 1, flagged: 1, category: 'harassment', reason: 'threat', error: null, action: 'delete+warn', created_at: 200, strikeView },
     { id: 1, contact_id: 'alice@s.whatsapp.net', direction: 'them', message: 'hey', classification_ok: 1, flagged: 0, category: 'none', reason: '', error: null, action: 'none', created_at: 100 },
   ]);
 
@@ -627,6 +629,7 @@ test('GET /api/audit-log returns entries with the contact name resolved and a ne
         action: 'delete+warn',
         createdAt: 200,
         feedback: null,
+        strike: strikeView,
         hasTrace: false,
       },
     ]);

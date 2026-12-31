@@ -1,5 +1,5 @@
 // Sample data for Storybook stories only; nothing under src/ imports this at runtime.
-import type { AuditLogEntry, Contact, Feedback, RosterEntry, RuleSuggestion, ServerStatus, SignedInUser, Setting, Stats, WeekRecap, ClassifierExchange, ModelSource } from './types';
+import type { AuditLogEntry, Contact, Feedback, RosterEntry, RuleSuggestion, ServerStatus, SignedInUser, Setting, Stats, WeekRecap, ClassifierExchange, MessageStrike, ModelSource } from './types';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -335,6 +335,27 @@ export const FIXTURE_AUDIT_LOG_LONG: AuditLogEntry[] = [
   { ...FIXTURE_AUDIT_LOG[5], id: 11, action: 'call_nuisance_warned', message: '[video call]', error: null },
   { ...FIXTURE_AUDIT_LOG[4], id: 10, action: 'warning_sent', message: 'Please stop calling repeatedly without a reply. This is strike 2 of 3.' },
   { ...FIXTURE_AUDIT_LOG[2], id: 9, message: 'https://example.com/a-very-long-link-with-no-spaces/that-has-to-break/somewhere/in-the-middle-of-the-row?utm_source=storybook', createdAt: Date.now() - 400 * 24 * HOUR_MS },
+];
+
+const FIXTURE_REMOVED = FIXTURE_AUDIT_LOG[2];
+const FIXTURE_WARNING: AuditLogEntry = { ...FIXTURE_AUDIT_LOG[4], action: 'warning_sent', category: 'warning', reason: 'automated warning sent (template: en)', message: 'This message was removed. One more and you will be blocked.' };
+const FIXTURE_STRIKE_BLOCK: MessageStrike = { id: 26, tally: { count: 3, limit: 3 }, messages: 1, blocked: true, undone: false };
+const FIXTURE_STRIKE_SHARED: MessageStrike = { id: 21, tally: { count: 2, limit: 3 }, messages: 3, blocked: false, undone: false };
+const FIXTURE_STRIKE_OLD: MessageStrike = { id: 18, tally: null, messages: 1, blocked: false, undone: false };
+
+// Two messages with a strike each, three that share one, and a message that passed in between.
+export const FIXTURE_AUDIT_LOG_STRIKES: AuditLogEntry[] = [
+  { ...FIXTURE_AUDIT_LOG[1], id: 28, createdAt: Date.now() - 4 * MINUTE_MS },
+  { ...FIXTURE_WARNING, id: 27, message: 'This message was removed, and you are now blocked.', createdAt: Date.now() - 9 * MINUTE_MS, strike: FIXTURE_STRIKE_BLOCK },
+  { ...FIXTURE_REMOVED, id: 26, message: 'Fine, ignore me. I know where you work.', category: 'harassment', reason: 'Veiled threat', createdAt: Date.now() - 10 * MINUTE_MS, strike: FIXTURE_STRIKE_BLOCK },
+  { ...FIXTURE_REMOVED, id: 25, action: 'delete', message: 'Answer me!!', category: 'harassment', reason: 'Keeps demanding a reply', createdAt: Date.now() - 50 * MINUTE_MS, strike: FIXTURE_STRIKE_SHARED },
+  { ...FIXTURE_WARNING, id: 24, createdAt: Date.now() - 52 * MINUTE_MS, strike: FIXTURE_STRIKE_SHARED },
+  { ...FIXTURE_REMOVED, id: 23, action: 'delete', message: 'You are pathetic', category: 'harassment', reason: 'Insult', createdAt: Date.now() - 53 * MINUTE_MS, strike: FIXTURE_STRIKE_SHARED },
+  { ...FIXTURE_AUDIT_LOG[3], id: 22, contactId: 'alice', contactName: 'Alice Moreau', message: 'Hello?', createdAt: Date.now() - 53 * MINUTE_MS },
+  { ...FIXTURE_REMOVED, id: 21, createdAt: Date.now() - 54 * MINUTE_MS, strike: FIXTURE_STRIKE_SHARED },
+  { ...FIXTURE_AUDIT_LOG[5], id: 20 },
+  { ...FIXTURE_WARNING, id: 19, createdAt: Date.now() - 26 * HOUR_MS, strike: FIXTURE_STRIKE_OLD },
+  { ...FIXTURE_REMOVED, id: 18, createdAt: Date.now() - 26 * HOUR_MS, strike: FIXTURE_STRIKE_OLD },
 ];
 
 export const FIXTURE_USER: SignedInUser = {

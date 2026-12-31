@@ -1713,7 +1713,7 @@ messages erased strikes as fast as they were earned.
 **Chosen: an incident, not a message, is the unit.** In `runBurst`
 (`src/pipeline/moderation-pipeline.ts`) only the first flagged message of a
 burst records a strike and sends a warning; every later flagged message is
-still deleted, logged as `delete` (shown as "Deleted (grouped)"), and adds
+still deleted, logged as `delete` (shown as "Deleted", see "Showing which messages caused a strike"), and adds
 nothing. The same applies to a burst arriving within `STRIKE_COOLDOWN_MS`
 (default 5 min) of the contact's last `warning_sent` audit row, which covers a
 contact drip-feeding messages further apart than the buffer window. A cooldown
@@ -2911,6 +2911,29 @@ meant, and which of two groups mattered.
   limit, strikes are only counted ("4 strikes").
 - **Settings draws the same marks** under the two strike limits, one per strike up to the
   block. It also settles whether the third strike or the one after it blocks.
+
+## Showing which messages caused a strike
+
+Activity listed every removal on its own row, so two removals could be one strike or two,
+and nothing said which one had led to a block.
+
+- **The rows of a strike stand together** on a card of their own, headed "Strike 2 of 3" and
+  "3 messages from Alice". The messages in between share plain cards. They gather where the
+  newest one is, so a message that passed in the middle of a burst comes after them. In
+  strict time order, one strike would be split into pieces.
+- **Every strike has the same mark, a gavel.** Its corner says what is particular: the number,
+  a block, or that it was taken back. Older strikes have nothing there. A number alone did
+  not say "strike", and a flag or a warning triangle already means something else in the app.
+- **The message that earned it says so** ("Deleted + strike"). The others went with it: they
+  were in the same burst, or came within the cooldown after its warning.
+- **The number is saved with the message** (`audit_log.strike`). Decay, resets and changed
+  settings make it impossible to work out later, so older strikes are grouped but only say
+  "1 strike".
+- **A block keeps the message that began it** (`blocks.started_by_audit_log_id`), even after
+  its end is changed by hand. `cause_audit_log_id` is cleared then, since undoing the strike
+  must no longer lift the block.
+- **Only strikes for messages.** Strikes for calls have their own count and one call each, so
+  there is nothing to group.
 
 ## Contact rules that the model actually follows
 

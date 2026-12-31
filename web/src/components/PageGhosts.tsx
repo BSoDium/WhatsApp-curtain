@@ -1,7 +1,9 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody } from '@/components/ui/table';
+import { ACTIVITY_TABLE } from '@/lib/activityLayout';
 import { outlineSettings } from '@/lib/settingsLayout';
 import { cn } from '@/lib/utils';
+import { ActivityColumns } from './ActivityColumns';
 import { ActivityRowSkeletons } from './ActivityRowSkeletons';
 
 const FILL = 'bg-foreground/10';
@@ -80,8 +82,9 @@ export function MessagesGhost() {
       </div>
       <div className="[--ghost-width:100cqw]">
         <div className="@container w-[calc(var(--page-width,100cqw+4rem)-4rem)]">
-          <div className="w-(--ghost-width) overflow-hidden rounded-2xl bg-group">
-            <Table className="table-fixed">
+          <div className="w-(--ghost-width)">
+            <Table className={ACTIVITY_TABLE}>
+              <ActivityColumns className="invisible" />
               <TableBody>
                 <ActivityRowSkeletons />
               </TableBody>

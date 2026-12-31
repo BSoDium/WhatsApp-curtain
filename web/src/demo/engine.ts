@@ -1,4 +1,4 @@
-import type { AuditAction, AuditLogEntry } from '@/lib/types';
+import type { AuditAction, AuditLogEntry, MessageStrike } from '@/lib/types';
 import { decayUnanswered, type ContactState, type DemoBackend } from './backend';
 import { CALL_WARNING_TEMPLATE, CLASSIFIER_ERRORS, GENERATED_WARNINGS, type FlaggedTemplate, type PassedTemplate } from './messages';
 import type { Random } from './random';
@@ -17,6 +17,7 @@ interface EntryFields {
   reason?: string | null;
   error?: string | null;
   action: AuditAction;
+  strike?: MessageStrike | null;
 }
 
 function log(backend: DemoBackend, contactId: string, at: number, fields: EntryFields): AuditLogEntry {
@@ -31,6 +32,7 @@ function log(backend: DemoBackend, contactId: string, at: number, fields: EntryF
     error: fields.error ?? null,
     action: fields.action,
     createdAt: at,
+    strike: fields.strike ?? null,
   });
 }
 
@@ -130,15 +132,20 @@ export function ingestFlagged(backend: DemoBackend, contactId: string, template:
     const cooldown = backend.settingNumber('STRIKE_COOLDOWN_MS');
     const coolingDown = cooldown > 0 && state.lastWarnAt !== null && at - state.lastWarnAt < cooldown;
     if (coolingDown) {
-      log(backend, contactId, at, { ...verdict, action: 'delete' });
+      if (state.lastStrike) state.lastStrike.messages += 1;
+      log(backend, contactId, at, { ...verdict, action: 'delete', strike: state.lastStrike });
     } else {
       decayStrikes(backend, state, at);
       state.strikeCount++;
       state.lastStrikeAt = at;
       state.lastWarnAt = at;
       const opener = log(backend, contactId, at, { ...verdict, action: 'delete+warn' });
-      log(backend, contactId, at + WARNING_DELAY_MS, { direction: 'me', message: random.pick(ENGLISH_HINT.test(template.message) ? GENERATED_WARNINGS.en : GENERATED_WARNINGS.fr), action: 'warning_sent' });
-      if (state.strikeCount >= backend.settingNumber('STRIKE_THRESHOLD')) startBlock(backend, state, at, random, opener.id);
+      const limit = backend.settingNumber('STRIKE_THRESHOLD');
+      const strike = { id: opener.id, tally: { count: state.strikeCount, limit: state.escalationEnabled ? limit : null }, messages: 1, blocked: state.strikeCount >= limit, undone: false };
+      opener.strike = strike;
+      state.lastStrike = strike;
+      log(backend, contactId, at + WARNING_DELAY_MS, { direction: 'me', message: random.pick(ENGLISH_HINT.test(template.message) ? GENERATED_WARNINGS.en : GENERATED_WARNINGS.fr), action: 'warning_sent', strike });
+      if (strike.blocked) startBlock(backend, state, at, random, opener.id);
     }
   }
   backend.emit('audit-log');

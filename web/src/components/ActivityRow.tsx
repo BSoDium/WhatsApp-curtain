@@ -10,11 +10,19 @@ import { formatCategory, formatShortTimestamp, formatTimestamp } from '@/lib/act
 import { numberLabel } from '@/lib/contact';
 import { friendlyError } from '@/lib/errorMessage';
 import { ACTIVITY_ROW, MESSAGE_CELL, NARROW_ONLY, WIDE_CELL, WIDE_FLEX } from '@/lib/activityLayout';
+import type { CardEdges } from '@/lib/cardEdges';
 import { useExpandableText } from '@/lib/useExpandableText';
 import { useIsTruncated } from '@/lib/useIsTruncated';
 import type { AuditLogEntry } from '@/lib/types';
 
-export function ActivityRow({ entry, ...feedbackActions }: FeedbackActions & { entry: AuditLogEntry }) {
+interface ActivityRowProps extends FeedbackActions {
+  entry: AuditLogEntry;
+  edges: CardEdges;
+  // On the card of a strike, whose header already names the contact.
+  inStrike: boolean;
+}
+
+export function ActivityRow({ entry, edges, inStrike, ...feedbackActions }: ActivityRowProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const { expanded, clipped, toggle } = useExpandableText(contentRef);
   const truncated = useIsTruncated(contentRef, clipped);
@@ -28,7 +36,7 @@ export function ActivityRow({ entry, ...feedbackActions }: FeedbackActions & { e
   );
 
   return (
-    <TableRow className={ACTIVITY_ROW} data-place>
+    <TableRow className={ACTIVITY_ROW} data-place {...edges}>
       <TableCell className={cn(WIDE_CELL, 'pr-0 text-xs leading-5 text-muted-foreground')}>{time}</TableCell>
       <TableCell className={WIDE_CELL} title={entry.contactName}>
         <div className="truncate">{entry.contactName}</div>
@@ -42,11 +50,12 @@ export function ActivityRow({ entry, ...feedbackActions }: FeedbackActions & { e
       </TableCell>
       <TableCell className={MESSAGE_CELL}>
         <div className={cn('flex h-5 items-center gap-2', NARROW_ONLY)}>
-          <span className="truncate font-medium">{entry.contactName}</span>
-          <span className="shrink-0 grow text-xs text-muted-foreground">{time}</span>
+          <span className={inStrike ? 'sr-only' : 'truncate font-medium'}>{entry.contactName}</span>
+          <span className={cn('shrink-0 text-xs text-muted-foreground', !(inStrike && number) && 'grow')}>{time}</span>
+          {inStrike && number && <div className="min-w-0 flex-1">{number}</div>}
           {expandable && <ExpandButton expanded={expanded} onToggle={toggle} className="-mr-1.5" />}
         </div>
-        {number && <div className={cn(NARROW_ONLY, 'mb-0.5')}>{number}</div>}
+        {number && !inStrike && <div className={cn(NARROW_ONLY, 'mb-0.5')}>{number}</div>}
         <div className="flex items-start gap-2">
           <div ref={contentRef} className="min-w-0 flex-1">
             <p data-truncatable className={cn('break-words', clipped ? 'line-clamp-2' : 'overflow-hidden whitespace-pre-line')}>

@@ -1,4 +1,4 @@
-import type { AuditLogEntry, AuditLogPage, BlockState, Contact, FeedbackKind, FeedbackUndo, OverrideCommand, RosterEntry, ServerStatus, Setting, Stats, WeekRecap } from '@/lib/types';
+import type { AuditLogEntry, AuditLogPage, BlockState, Contact, FeedbackKind, FeedbackUndo, MessageStrike, OverrideCommand, RosterEntry, ServerStatus, Setting, Stats, WeekRecap } from '@/lib/types';
 import { feedbackKinds, isRemoved } from '@/lib/feedback';
 import { DEMO_PEOPLE, SELF_ID, SELF_NAME, type DemoPerson } from './people';
 import { demoRecap } from './recap';
@@ -25,6 +25,8 @@ export interface ContactState {
   strikeCount: number;
   lastStrikeAt: number | null;
   lastWarnAt: number | null;
+  // Shared by every entry it covers, so that a change to it shows on all of them.
+  lastStrike: MessageStrike | null;
   block: BlockState | null;
   // The message that set off the current block, and the strikes that starting it wiped. null = blocked by hand or by calls.
   blockCause: { entryId: number; strikeCount: number } | null;
@@ -86,6 +88,7 @@ export class DemoBackend {
         about: person.about ?? null,
         paused: false,
         strikeCount: 0,
+        lastStrike: null,
         lastStrikeAt: null,
         lastWarnAt: null,
         block: null,
@@ -394,6 +397,7 @@ export class DemoBackend {
     const warning = this.audit.find((candidate) => candidate.contactId === entry.contactId && candidate.id > entry.id && candidate.action === 'warning_sent');
     if (warning) {
       warning.action = 'warning_withdrawn';
+      if (entry.strike) entry.strike.undone = true;
       undo.warningWithdrawn = 'done';
       if (state.lastWarnAt === entry.createdAt) state.lastWarnAt = null;
     }

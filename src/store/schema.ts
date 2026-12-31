@@ -1,4 +1,4 @@
-import type { ClassifierExchange, CorrectionKind, ModelSource, UndoStep } from '../types.ts';
+import type { ClassifierExchange, CorrectionKind, ModelSource, StrikeTally, UndoStep } from '../types.ts';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // Keys mirror the snake_case column names so selected rows already have src/types.ts's *Record shapes, which callers and the control app consume as-is.
@@ -30,6 +30,8 @@ export const blocks = sqliteTable(
     unblocked_at: integer(),
     // The message whose strike set off this block. null = blocked by hand, by calls, from the phone, or before this was recorded.
     cause_audit_log_id: integer(),
+    // The same message, but kept when the operator changes the end of the block, for the history to tell what began it.
+    started_by_audit_log_id: integer(),
   },
   (table) => [
     index('blocks_pending_idx').on(table.contact_id, table.unblocked_at),
@@ -57,6 +59,8 @@ export const auditLog = sqliteTable(
     wa_message_id: text(),
     // null = no model judged it, or it was logged before this was recorded.
     judged_by: text({ mode: 'json' }).$type<ModelSource>(),
+    // The strike this message earned. null = it earned none, or it was logged before this was recorded.
+    strike: text({ mode: 'json' }).$type<StrikeTally>(),
   },
   (table) => [
     index('audit_log_contact_idx').on(table.contact_id, table.created_at),

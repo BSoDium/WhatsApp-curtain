@@ -85,6 +85,13 @@
       "when": 1798318503721,
       "tag": "0011_contact_shadow_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798734884135,
+      "tag": "0012_curved_rhodey",
+      "breakpoints": true
     }
   ]
 }

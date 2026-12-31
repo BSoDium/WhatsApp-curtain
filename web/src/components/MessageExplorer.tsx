@@ -1,22 +1,24 @@
 import { Loader2, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import type { FeedbackActions } from './FeedbackButtons';
+import { ActivityCardGap } from './ActivityCardGap';
+import { ActivityColumns } from './ActivityColumns';
 import { ActivityRow } from './ActivityRow';
 import { ActivityRowSkeletons } from './ActivityRowSkeletons';
 import { ContactFilter } from './ContactFilter';
 import { FieldInput } from './FieldInput';
 import { GlassSelect } from './GlassSelect';
+import { StrikeHeaderRow } from './StrikeHeaderRow';
 import { ACTION_FILTER_OPTIONS, actionMeta } from '@/lib/activity';
-import { WIDE_HEADER } from '@/lib/activityLayout';
+import { ACTIVITY_COLUMNS, ACTIVITY_TABLE, FULL_CELL, CARD_ROW } from '@/lib/activityLayout';
+import { activitySections } from '@/lib/activitySections';
+import { cardEdges } from '@/lib/cardEdges';
 import type { AuditLogEntry, Contact } from '@/lib/types';
 
 const ALL_ACTIONS = 'all';
-const ACTION_OPTIONS = [{ value: ALL_ACTIONS, label: 'All actions' }, ...ACTION_FILTER_OPTIONS.map((value) => ({ value, label: actionMeta(value).label }))];
-const COLUMN_COUNT = 5;
-// The kit's greys are made for the page's own background, and fade into this one.
-const TABLE_SURFACE = 'bg-group [--muted-foreground:var(--group-muted-foreground)] [--muted:var(--group-selected)] [--secondary:var(--group-selected)]';
+const ACTION_OPTIONS = [{ value: ALL_ACTIONS, label: 'All actions' }, ...ACTION_FILTER_OPTIONS.map((value) => ({ value, label: actionMeta(value).filterLabel ?? actionMeta(value).label }))];
 
 interface MessageExplorerProps extends FeedbackActions {
   contacts: Contact[];
@@ -66,24 +68,16 @@ export function MessageExplorer({
         />
       </div>
 
-      <div className={cn('@container overflow-hidden rounded-2xl', TABLE_SURFACE)}>
+      <div className="@container">
         {/* table-fixed with explicit column widths: in auto layout, long unwrapped cells force the table wider than its container instead of wrapping. */}
-        <Table className="table-fixed" aria-label="Messages" aria-busy={loading}>
-          <TableHeader className={WIDE_HEADER}>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-38 px-4">When</TableHead>
-              <TableHead className="w-36 px-4">Contact</TableHead>
-              <TableHead className="w-42 px-4">Action</TableHead>
-              <TableHead className="w-44 px-4">Judged by</TableHead>
-              <TableHead className="px-4">Message</TableHead>
-            </TableRow>
-          </TableHeader>
+        <Table className={ACTIVITY_TABLE} aria-label="Messages" aria-busy={loading}>
+          <ActivityColumns />
           <TableBody>
             {loading && <ActivityRowSkeletons />}
 
             {!loading && entries.length === 0 && (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={COLUMN_COUNT} className="px-4 py-10 text-center text-muted-foreground">
+              <TableRow className={CARD_ROW} {...cardEdges(0, 1)}>
+                <TableCell colSpan={ACTIVITY_COLUMNS} className={cn(FULL_CELL, 'px-4 py-10 text-center text-muted-foreground')}>
                   <div className="flex flex-col items-center gap-2">
                     <SearchX className="size-5" aria-hidden="true" />
                     <span>No activity matches these filters.</span>
@@ -92,7 +86,18 @@ export function MessageExplorer({
               </TableRow>
             )}
 
-            {!loading && entries.map((entry) => <ActivityRow key={entry.id} entry={entry} onGiveFeedback={onGiveFeedback} onRemoveFeedback={onRemoveFeedback} />)}
+            {/* One flat list, so that a row which moves to another card keeps its state and its element. */}
+            {!loading &&
+              activitySections(entries).flatMap(({ strike, entries: members }, sectionIndex) => {
+                const headers = strike ? 1 : 0;
+                return [
+                  sectionIndex > 0 && <ActivityCardGap key={`gap-${members[0].id}`} />,
+                  strike && <StrikeHeaderRow key={`strike-${strike.id}`} strike={strike} contactName={members[0].contactName} />,
+                  ...members.map((entry, index) => (
+                    <ActivityRow key={entry.id} entry={entry} edges={cardEdges(index + headers, members.length + headers)} inStrike={strike !== null} onGiveFeedback={onGiveFeedback} onRemoveFeedback={onRemoveFeedback} />
+                  )),
+                ];
+              })}
           </TableBody>
         </Table>
       </div>

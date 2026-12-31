@@ -3,7 +3,7 @@ import type { SQL } from 'drizzle-orm';
 import { getOrm } from './db.ts';
 import { emitControlEvent } from './events.ts';
 import { auditLog } from './schema.ts';
-import type { AuditLogRecord, Classification } from '../types.ts';
+import type { AuditLogRecord, Classification, StrikeTally } from '../types.ts';
 
 interface AuditLogInput {
   contactId: string;
@@ -88,6 +88,10 @@ export function chatOf({ chat_id, contact_id }: Pick<AuditLogRecord, 'chat_id' |
 export function setLoggedAction(id: number, action: string): void {
   getOrm().update(auditLog).set({ action }).where(eq(auditLog.id, id)).run();
   emitControlEvent('audit-log');
+}
+
+export function saveStrike(id: number, strike: StrikeTally): void {
+  getOrm().update(auditLog).set({ strike }).where(eq(auditLog.id, id)).run();
 }
 
 /**

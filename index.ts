@@ -50,6 +50,7 @@ import { entriesWithTrace, getClassifierTrace } from './src/store/classifier-tra
 import { removeCorrection } from './src/store/corrections.ts';
 import { createFeedback } from './src/override/feedback.ts';
 import { viewFeedback } from './src/override/feedback-view.ts';
+import { viewStrikes } from './src/store/strike-view.ts';
 import { createRuleSuggestions } from './src/classifier/rule-suggestions.ts';
 import { createModelTests } from './src/classifier/model-tests.ts';
 import { resolveUserNames } from './src/classifier/user-names.ts';
@@ -250,7 +251,7 @@ async function start() {
     profilePhotos,
     monitoredContacts,
     merging: { ...contactMerging, personOf, listMerged: listMergedNumbers },
-    auditLog: { getPage: getAuditLogPage, getStats: getAuditLogStats },
+    auditLog: { getPage: getAuditLogPage, getStats: getAuditLogStats, viewStrikes },
     feedback: { view: viewFeedback, give: feedback.give, remove: removeCorrection },
     ruleSuggestions,
     modelTests,

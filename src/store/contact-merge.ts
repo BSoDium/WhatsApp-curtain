@@ -103,7 +103,7 @@ export function separateNumber(number: string): void {
     if (entry) orm.insert(monitoredContacts).values({ ...entry, contact_id: number }).onConflictDoNothing().run();
 
     const active = orm.select().from(blocks).where(and(eq(blocks.contact_id, personId), isNull(blocks.unblocked_at))).get();
-    if (active) orm.insert(blocks).values({ contact_id: number, blocked_at: active.blocked_at, unblock_at: active.unblock_at, cause_audit_log_id: active.cause_audit_log_id }).run();
+    if (active) orm.insert(blocks).values({ contact_id: number, blocked_at: active.blocked_at, unblock_at: active.unblock_at, cause_audit_log_id: active.cause_audit_log_id, started_by_audit_log_id: active.started_by_audit_log_id }).run();
   });
   announce();
 }
