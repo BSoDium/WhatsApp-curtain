@@ -4,6 +4,8 @@ type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
 
 interface ActionMeta {
   label: string;
+  // For the filter, where the label alone is missing what the row shows around it.
+  filterLabel?: string;
   badgeVariant: BadgeVariant;
   description?: string;
   className?: string;
@@ -11,8 +13,8 @@ interface ActionMeta {
 
 // Red is reserved for failures (classifier_error and the *_failed actions); a delete is the system working as intended, not a failure needing an alarm color.
 export const ACTION_META: Record<AuditAction, ActionMeta> = {
-  'delete+warn': { label: 'Deleted', badgeVariant: 'default' },
-  delete: { label: 'Deleted (grouped)', badgeVariant: 'default', description: 'Deleted without a new strike or warning: same burst, or recently warned' },
+  'delete+warn': { label: 'Deleted + strike', badgeVariant: 'default', description: 'Earned the strike, and the warning that came with it' },
+  delete: { label: 'Deleted', filterLabel: 'Deleted, no new strike', badgeVariant: 'default', description: 'No new strike: sent in the same burst, or soon after a warning' },
   delete_failed: { label: 'Delete failed', badgeVariant: 'destructive' },
   warn_failed: { label: 'Warning failed', badgeVariant: 'destructive', description: 'Deleted, but the warning could not be sent, so no strike was recorded' },
   warning_sent: { label: 'Warning sent', badgeVariant: 'secondary' },

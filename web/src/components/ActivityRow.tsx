@@ -5,6 +5,7 @@ import { ActionBadge } from './ActionBadge';
 import { ClassifierTraceSheet } from './ClassifierTraceSheet';
 import { ExpandButton } from './ExpandButton';
 import { ModelSourceLabel } from './ModelSourceLabel';
+import { StrikeRail } from './StrikeRail';
 import { FeedbackButtons, type FeedbackActions } from './FeedbackButtons';
 import { formatCategory, formatShortTimestamp, formatTimestamp } from '@/lib/activity';
 import { numberLabel } from '@/lib/contact';
@@ -14,13 +15,20 @@ import { useExpandableText } from '@/lib/useExpandableText';
 import { useIsTruncated } from '@/lib/useIsTruncated';
 import type { AuditLogEntry } from '@/lib/types';
 
-export function ActivityRow({ entry, ...feedbackActions }: FeedbackActions & { entry: AuditLogEntry }) {
+interface ActivityRowProps extends FeedbackActions {
+  entry: AuditLogEntry;
+  // Its place among the rows that share a strike, which a line down their side ties together.
+  inStrike?: { first: boolean; last: boolean } | null;
+}
+
+export function ActivityRow({ entry, inStrike, ...feedbackActions }: ActivityRowProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const { expanded, clipped, toggle } = useExpandableText(contentRef);
   const truncated = useIsTruncated(contentRef, clipped);
   const expandable = truncated || !clipped;
   const badge = <ActionBadge action={entry.action} flagged={entry.flagged} undo={entry.feedback?.undo} />;
   const number = entry.chatId && <div className="truncate text-xs leading-5 text-muted-foreground">{numberLabel(entry.chatId)}</div>;
+  const rail = inStrike && <StrikeRail end={inStrike.last ? 'bottom' : undefined} />;
   const time = (
     <time dateTime={new Date(entry.createdAt).toISOString()} title={formatTimestamp(entry.createdAt)}>
       {formatShortTimestamp(entry.createdAt)}
@@ -29,7 +37,10 @@ export function ActivityRow({ entry, ...feedbackActions }: FeedbackActions & { e
 
   return (
     <TableRow className={ACTIVITY_ROW} data-place>
-      <TableCell className={cn(WIDE_CELL, 'pr-0 text-xs leading-5 text-muted-foreground')}>{time}</TableCell>
+      <TableCell className={cn(WIDE_CELL, 'relative pr-0 text-xs leading-5 text-muted-foreground')}>
+        {rail}
+        {time}
+      </TableCell>
       <TableCell className={WIDE_CELL} title={entry.contactName}>
         <div className="truncate">{entry.contactName}</div>
         {number}
@@ -40,7 +51,8 @@ export function ActivityRow({ entry, ...feedbackActions }: FeedbackActions & { e
       <TableCell className={WIDE_CELL}>
         {entry.judgedBy && <ModelSourceLabel source={entry.judgedBy} className="h-5" />}
       </TableCell>
-      <TableCell className={MESSAGE_CELL}>
+      <TableCell className={cn(MESSAGE_CELL, inStrike?.first && 'before:hidden')}>
+        {rail && <span className={NARROW_ONLY}>{rail}</span>}
         <div className={cn('flex h-5 items-center gap-2', NARROW_ONLY)}>
           <span className="truncate font-medium">{entry.contactName}</span>
           <span className="shrink-0 grow text-xs text-muted-foreground">{time}</span>

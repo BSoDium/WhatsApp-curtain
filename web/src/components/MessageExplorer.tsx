@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Loader2, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -8,13 +9,14 @@ import { ActivityRowSkeletons } from './ActivityRowSkeletons';
 import { ContactFilter } from './ContactFilter';
 import { FieldInput } from './FieldInput';
 import { GlassSelect } from './GlassSelect';
+import { StrikeHeaderRow } from './StrikeHeaderRow';
 import { ACTION_FILTER_OPTIONS, actionMeta } from '@/lib/activity';
-import { WIDE_HEADER } from '@/lib/activityLayout';
+import { ACTIVITY_COLUMNS, WIDE_HEADER } from '@/lib/activityLayout';
+import { groupByStrike } from '@/lib/groupByStrike';
 import type { AuditLogEntry, Contact } from '@/lib/types';
 
 const ALL_ACTIONS = 'all';
-const ACTION_OPTIONS = [{ value: ALL_ACTIONS, label: 'All actions' }, ...ACTION_FILTER_OPTIONS.map((value) => ({ value, label: actionMeta(value).label }))];
-const COLUMN_COUNT = 5;
+const ACTION_OPTIONS = [{ value: ALL_ACTIONS, label: 'All actions' }, ...ACTION_FILTER_OPTIONS.map((value) => ({ value, label: actionMeta(value).filterLabel ?? actionMeta(value).label }))];
 // The kit's greys are made for the page's own background, and fade into this one.
 const TABLE_SURFACE = 'bg-group [--muted-foreground:var(--group-muted-foreground)] [--muted:var(--group-selected)] [--secondary:var(--group-selected)]';
 
@@ -83,7 +85,7 @@ export function MessageExplorer({
 
             {!loading && entries.length === 0 && (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={COLUMN_COUNT} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={ACTIVITY_COLUMNS} className="px-4 py-10 text-center text-muted-foreground">
                   <div className="flex flex-col items-center gap-2">
                     <SearchX className="size-5" aria-hidden="true" />
                     <span>No activity matches these filters.</span>
@@ -92,7 +94,15 @@ export function MessageExplorer({
               </TableRow>
             )}
 
-            {!loading && entries.map((entry) => <ActivityRow key={entry.id} entry={entry} onGiveFeedback={onGiveFeedback} onRemoveFeedback={onRemoveFeedback} />)}
+            {!loading &&
+              groupByStrike(entries).map(({ strike, entries: members }) => (
+                <Fragment key={strike ? `strike-${strike.id}` : members[0].id}>
+                  {strike && <StrikeHeaderRow strike={strike} />}
+                  {members.map((entry, index) => (
+                    <ActivityRow key={entry.id} entry={entry} inStrike={strike && { first: index === 0, last: index === members.length - 1 }} onGiveFeedback={onGiveFeedback} onRemoveFeedback={onRemoveFeedback} />
+                  ))}
+                </Fragment>
+              ))}
           </TableBody>
         </Table>
       </div>

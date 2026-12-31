@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closestToBlock, strikeExpiry, strikeOutlook, strikesLeft, strikeText, type StrikeCount } from './strikes';
+import { closestToBlock, strikeExpiry, strikeOutlook, strikesLeft, strikeText, type StrikeCount, strikeTitle } from './strikes';
 
 const messages = (count: number, limit = 3): StrikeCount => ({ kind: 'message', count, limit });
 const calls = (count: number, limit = 3): StrikeCount => ({ kind: 'call', count, limit });
@@ -54,5 +54,17 @@ describe('strikeExpiry', () => {
   it('says when strikes go away, if they do', () => {
     expect(strikeExpiry(24 * 60 * 60 * 1000)).toBe('One expires after 1 day without a new one.');
     expect(strikeExpiry(0)).toBe('Strikes never expire.');
+  });
+});
+
+describe('strikeTitle', () => {
+  it('numbers a strike against the limit, unless there is none or it is past it', () => {
+    const title = (count: number, limit: number | null) => strikeTitle({ tally: { count, limit }, undone: false });
+    expect([title(2, 3), title(4, 3), title(2, null)]).toEqual(['Strike 2 of 3', 'Strike 4', 'Strike 2']);
+  });
+
+  it('claims no number for an older strike, nor for one taken back', () => {
+    expect(strikeTitle({ tally: null, undone: false })).toBe('1 strike');
+    expect(strikeTitle({ tally: { count: 2, limit: 3 }, undone: true })).toBe('Strike taken back');
   });
 });

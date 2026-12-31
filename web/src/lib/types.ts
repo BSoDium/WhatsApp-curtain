@@ -171,6 +171,18 @@ export interface ClassifierExchange {
   durationMs: number;
 }
 
+// Matches StrikeView in src/store/strike-view.ts.
+export interface MessageStrike {
+  // The message that earned it. Entries with the same id share the strike.
+  id: number;
+  // Null when it is older than this record. Without a limit, strikes led to no block.
+  tally: { count: number; limit: number | null } | null;
+  messages: number;
+  blocked: boolean;
+  // Every message it was given for was restored.
+  undone: boolean;
+}
+
 export interface AuditLogEntry {
   id: number;
   contactId: string;
@@ -189,6 +201,8 @@ export interface AuditLogEntry {
   // Null when no model judged it, or it is older than this record.
   judgedBy?: ModelSource | null;
   feedback?: Feedback | null;
+  // Null when no strike came of it.
+  strike?: MessageStrike | null;
   // Recorded in debug mode, and dropped after a while.
   hasTrace?: boolean;
 }
